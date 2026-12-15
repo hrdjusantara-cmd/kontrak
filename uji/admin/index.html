@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Sistem Kontrak – Jus Antara</title>
+<style>
+  :root{
+    --brand:#9E3B26; --brand-2:#C2593F; --brand-soft:#F6E7E2;
+    --bg:#F7F4F2; --card:#FFFFFF; --text:#2A211F; --muted:#7B6F6B; --line:#EAE3DF;
+    --red:#C0392B; --red-bg:#FCE8E6; --amber:#B7791F; --amber-bg:#FDF3E1;
+    --blue:#2B6CB0; --blue-bg:#E6F0FA; --green:#2F855A; --green-bg:#E6F4EC;
+    --purple:#6B46C1; --purple-bg:#EFEAFB; --teal:#2C7A7B; --teal-bg:#E3F4F4; --grey:#6B7280; --grey-bg:#F0EEEC;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;color:var(--text);background:var(--bg)}
+  button{font:inherit;cursor:pointer}
+  .top{display:flex;align-items:center;gap:16px;padding:14px 22px;background:var(--brand);color:#fff}
+  .top h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+  .top .sub{font-size:12px;opacity:.85}
+  .top .sp{flex:1}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--text);padding:7px 14px;border-radius:8px;font-weight:600}
+  .btn:hover{border-color:var(--brand-2)}
+  .btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.pri:hover{background:var(--brand-2)}
+  .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+  .btn.sm{padding:4px 10px;font-size:12px}
+  .btn:disabled{opacity:.45;cursor:default}
+  nav{display:flex;gap:4px;padding:0 22px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  nav button{border:0;background:none;padding:13px 14px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+  nav button.on{color:var(--brand);border-bottom-color:var(--brand)}
+  nav .cnt{display:inline-block;min-width:20px;padding:1px 6px;margin-left:6px;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-size:11px}
+  main{padding:20px 22px 40px;max-width:1500px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+  .card h2{font-size:15px;margin:0 0 12px}
+  .card h2 small{font-weight:400;color:var(--muted);margin-left:6px}
+  .next{display:flex;align-items:center;gap:16px;background:var(--brand-soft);border:1px solid #EBC9BF;border-radius:12px;padding:14px 18px;margin-bottom:16px}
+  .next .ic{width:38px;height:38px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+  .next b{display:block;font-size:15px}
+  .next span{color:var(--muted);font-size:13px}
+  .next .sp{flex:1}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;border-left:4px solid var(--grey)}
+  .kpi:hover{box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .kpi .n{font-size:28px;font-weight:700;line-height:1.1}
+  .kpi .l{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .kpi.red{border-left-color:var(--red)} .kpi.red .n{color:var(--red)}
+  .kpi.amber{border-left-color:var(--amber)} .kpi.amber .n{color:var(--amber)}
+  .kpi.blue{border-left-color:var(--blue)} .kpi.blue .n{color:var(--blue)}
+  .kpi.green{border-left-color:var(--green)} .kpi.green .n{color:var(--green)}
+  .kpi.purple{border-left-color:var(--purple)} .kpi.purple .n{color:var(--purple)}
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .step{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;background:#FCFBFA}
+  .step .h{display:flex;align-items:center;gap:8px;font-weight:700}
+  .step .no{width:22px;height:22px;border-radius:50%;background:var(--grey-bg);color:var(--grey);font-size:12px;display:flex;align-items:center;justify-content:center;flex:none}
+  .step.act{border-color:#E7B7A9;background:#FFF8F6}
+  .step.act .no{background:var(--brand);color:#fff}
+  .step .d{color:var(--muted);font-size:12.5px;flex:1}
+  .step .c{font-size:13px}
+  .step .c b{font-size:16px}
+  .grid2{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);background:#FBF9F8;position:sticky;top:0}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr.click{cursor:pointer} tr.click:hover td{background:#FBF6F4}
+  td.num,th.num{text-align:right}
+  .muted{color:var(--muted)} .small{font-size:12px}
+  .pill{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+  .p-red{background:var(--red-bg);color:var(--red)} .p-amber{background:var(--amber-bg);color:var(--amber)}
+  .p-blue{background:var(--blue-bg);color:var(--blue)} .p-green{background:var(--green-bg);color:var(--green)}
+  .p-purple{background:var(--purple-bg);color:var(--purple)} .p-teal{background:var(--teal-bg);color:var(--teal)}
+  .p-grey{background:var(--grey-bg);color:var(--grey)}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--muted)}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  input[type=search],select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;background:#fff}
+  input[type=search]{min-width:260px}
+  .tbl{max-height:calc(100vh - 260px);overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .empty{padding:30px;text-align:center;color:var(--muted)}
+  .split{display:grid;grid-template-columns:380px 1fr;gap:16px}
+  .list{max-height:calc(100vh - 230px);overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .li{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+  .li:hover{background:#FBF6F4} .li.on{background:var(--brand-soft)}
+  .li b{display:block}
+  .tl{position:relative;margin-left:8px;padding-left:22px;border-left:2px solid var(--line)}
+  .tl .it{position:relative;margin-bottom:14px}
+  .tl .it:before{content:"";position:absolute;left:-29px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--brand);border:2px solid #fff;box-shadow:0 0 0 1px var(--brand)}
+  .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 16px}
+  .fact{background:#FBF9F8;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .fact .l{font-size:11.5px;color:var(--muted)} .fact .v{font-weight:700;margin-top:2px}
+  a{color:var(--blue)}
+  #ov{position:fixed;inset:0;background:rgba(42,33,31,.35);display:none;align-items:center;justify-content:center;z-index:20}
+  #ov.on{display:flex}
+  .box{background:#fff;border-radius:14px;padding:22px 24px;max-width:620px;width:92%;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+  .box h3{margin:0 0 10px;font-size:16px}
+  .box pre{white-space:pre-wrap;font-family:inherit;margin:0 0 16px;max-height:50vh;overflow:auto;line-height:1.5}
+  .box .act{display:flex;gap:8px;justify-content:flex-end}
+  .spin{width:34px;height:34px;border:4px solid var(--brand-soft);border-top-color:var(--brand);border-radius:50%;animation:s 1s linear infinite;margin:6px auto 14px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .warn{background:var(--amber-bg);border:1px solid #F1D9A8;color:#7A5410;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px}
+  .login{max-width:380px;margin:70px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px}
+  .login h2{margin:0 0 4px;font-size:18px}.login p{margin:0 0 18px;color:var(--muted);font-size:13px}
+  .login label{display:block;font-size:12.5px;font-weight:600;margin:12px 0 5px}
+  .login input{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit}
+  .login .btn{width:100%;margin-top:18px;padding:10px}
+  .login .err{color:var(--red);font-size:13px;margin-top:12px;min-height:18px}
+  .who{font-size:12.5px;text-align:right;line-height:1.3}.who b{display:block}
+  .acts{display:flex;flex-wrap:wrap;gap:6px}
+  @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.flow{grid-template-columns:repeat(2,1fr)}.grid2,.split{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>Sistem Kontrak · Jus Antara</h1><div class="sub" id="meta">Memuat data…</div></div>
+  <div class="sp"></div>
+  <div class="who" id="who"></div>
+  <button class="btn ghost" id="btnOut" style="display:none" onclick="keluar()">Keluar</button>
+  <button class="btn ghost" id="btnLoad" onclick="load()">↻ Muat ulang</button>
+</div>
+<nav id="nav"></nav>
+<main id="main"><div class="card"><div class="spin"></div><div class="empty">Memuat data dari spreadsheet…</div></div></main>
+<div id="ov"><div class="box" id="box"></div></div>
+
+<script>
+/* ===================== state ===================== */
+/* Panggil server: fetch ke doPost (tidak bergantung akun Google — aman di browser yang login >1 akun).
+   Kalau jalur fetch belum pernah berhasil dan gagal di jaringan (mis. deployment khusus pemilik), jatuh ke google.script.run.
+   Bentuknya sama dengan google.script.run: R().withSuccessHandler(f).withFailureHandler(g).namaFungsi(arg...) */
+var RPC_URL = 'https://script.google.com/macros/s/AKfycbxYmGjNnsRI2pPtD_qsBP9D0i-rETT4nIigXgEuU0mbcDcguw16VDN7jHrVeSDj5_DL/exec';
+var RPC_OK = false;
+function R(){
+  var s = null, f = null, o = { withSuccessHandler: function(x){ s = x; return o; }, withFailureHandler: function(x){ f = x; return o; } };
+  ['appLogin','appLogout','appData','appAksi','appUpdateKontrak','pkData','pkSimpan'].forEach(function(n){
+    o[n] = function(){ rpc_(n, Array.prototype.slice.call(arguments), s, f); };
+  });
+  return o;
+}
+function rpc_(n, a, s, f){
+  function lama(){   // jalur lama google.script.run — hanya ada kalau halaman disajikan Apps Script
+    if (typeof google === 'undefined' || !google.script) { if (f) f(new Error('Tidak bisa terhubung ke server. Periksa internet lalu muat ulang halaman.')); return; }
+    var g = google.script.run; if (s) g = g.withSuccessHandler(s); if (f) g = g.withFailureHandler(f); g[n].apply(g, a); }
+  if (!RPC_URL || !window.fetch) { lama(); return; }
+  var coba = 0;
+  (function kirim(){
+    coba++;
+    var j = null;
+    fetch(RPC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ f: n, a: a }), redirect: 'follow' })
+      .then(function(r){ return r.text(); })
+      .then(function(t){ try { j = JSON.parse(t); } catch (x) { throw new TypeError('bukan JSON'); } })
+      .then(function(){
+        RPC_OK = true;
+        if (j.ok) { if (s) s(j.r); } else if (f) f(new Error(j.e));
+      }, function(){
+        if (coba < 2) { setTimeout(kirim, 1500); return; }   // gangguan sesaat (jaringan HP, 401 sementara) → coba sekali lagi
+        if (!RPC_OK) { lama(); return; }                       // jalur fetch belum pernah jalan → pakai jalur lama
+        if (f) f(new Error('Koneksi terputus. Periksa internet lalu coba lagi.'));
+      });
+  })();
+}
+var PRE = '';
+var TOKEN = PRE || (function(){ try { return sessionStorage.getItem('sk_token') || ''; } catch (e) { return ''; } })();
+function simpanToken(t){ TOKEN = t; try { if (t) sessionStorage.setItem('sk_token', t); else sessionStorage.removeItem('sk_token'); } catch (e) {} }
+function isAdmin(){ return D && D.user && D.user.peran === 'Admin'; }
+function bisaTTD(){ return D && D.user && (D.user.peran === 'Admin' || D.user.peran === 'Staf'); }
+var D = null, VIEW = 'ringkasan', F = {q:'', grp:'aktif', area:''}, FK = {q:'', st:''}, FE = {q:'', cek:'', sel:''};
+var TODAY = new Date();
+var BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+var TABS = [['ringkasan','Ringkasan'],['perlu','Perlu Kontrak'],['dibuat','Kontrak Dibuat'],['karyawan','Cari Karyawan'],['data','Data Belum Lengkap']];
+var AKSI = {
+  import:   {t:'Import data Talenta', d:'Ambil file export Talenta terbaru dari folder Drive.'},
+  rekap:    {t:'Rekap kontrak bulan ini', d:'Masukkan karyawan yang kontraknya sudah lewat / habis s.d. akhir bulan depan ke daftar.'},
+  baru:     {t:'Tarik karyawan baru', d:'Masukkan karyawan yang baru join dan belum punya kontrak.'},
+  kirim:    {t:'Kirim link keputusan', d:'Email berisi link halaman keputusan ke tiap SM / AM / Head (bisa dibuka di HP tanpa login).', konfirmasi:'Email berisi link keputusan akan dikirim ke SM / AM / Head. Lanjutkan?'},
+  tarik:    {t:'Tarik keputusan (format lama)', d:'Hanya untuk daftar Google Sheet lama. Keputusan dari halaman pemutus masuk otomatis.'},
+  generate: {t:'Generate kontrak', d:'Buat dokumen kontrak + PDF untuk semua yang siap. Nomor diambil dari Letter Number.', konfirmasi:'Nomor kontrak akan diambil dari register Letter Number dan dokumen dibuat. Lanjutkan?'},
+  talenta:  {t:'Buat file update Talenta', d:'File Bulk Transfer untuk di-import ke Talenta.'},
+  refresh:  {t:'Refresh tracking', d:'Perbarui tampilan riwayat kontrak per karyawan.'}
+};
+
+/* ===================== helpers ===================== */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pd(s){if(!s)return null;var m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(+m[1],+m[2]-1,+m[3]):null;}
+function tgl(s){var d=pd(s);return d?d.getDate()+' '+BLN[d.getMonth()]+' '+d.getFullYear():(s?esc(s):'–');}
+function tglJam(s){if(!s)return '';var m=String(s).match(/^(\d{4}-\d{2}-\d{2})(?:\s+(\d{2}:\d{2}))?/);return m?tgl(m[1])+(m[2]?', '+m[2]:''):esc(s);}
+function hari(s){var d=pd(s);if(!d)return null;var t=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate());return Math.round((d-t)/86400000);}
+function has(s,x){return String(s||'').toUpperCase().indexOf(x.toUpperCase())>-1;}
+function count(arr,fn){var n=0;arr.forEach(function(x){if(fn(x))n++;});return n;}
+function uniq(arr){var o={};arr.forEach(function(x){if(x)o[x]=1;});return Object.keys(o).sort();}
+function pill(txt,cls){return '<span class="pill '+cls+'">'+esc(txt)+'</span>';}
+
+/* tahap → kelompok + warna + label pendek */
+function tahap(t){
+  t=String(t||'');
+  if(t.indexOf('8.')===0) return {g:'selesai',c:'p-green',l:'Selesai'};
+  if(t.indexOf('7.')===0) return {g:'ttd',c:'p-teal',l:'Penyebaran & TTD'};
+  if(t.indexOf('6.')===0) return {g:'ttd',c:'p-purple',l:'Update Talenta'};
+  if(t.indexOf('5.')===0) return {g:'siap',c:'p-blue',l:'Siap generate'};
+  if(t.indexOf('4.')===0) return {g:'kurang',c:'p-red',l:'Data kurang'};
+  if(t==='3. ESKALASI') return {g:'am',c:'p-red',l:'Eskalasi ke atasan'};
+  if(t==='3. Pengingat') return {g:'am',c:'p-amber',l:'Menunggu AM (pengingat)'};
+  if(t.indexOf('3.')===0) return {g:'am',c:'p-amber',l:'Menunggu keputusan'};
+  if(t.indexOf('2.')===0) return {g:'kirim',c:'p-blue',l:'Siap dikirim ke AM/Head'};
+  if(t.indexOf('1.')===0) return {g:'kurang',c:'p-grey',l:'Pemutus belum diatur'};
+  if(t==='Alasan wajib diisi') return {g:'am',c:'p-red',l:'Alasan wajib diisi'};
+  if(t==='Tidak diperpanjang') return {g:'tidak',c:'p-grey',l:'Tidak diperpanjang'};
+  if(t==='Batal') return {g:'tidak',c:'p-grey',l:'Batal'};
+  return {g:'lain',c:'p-grey',l:t||'–'};
+}
+function kontrakSt(s){
+  s=String(s||'');
+  if(s==='Selesai') return 'p-green';
+  if(s==='Batal') return 'p-grey';
+  if(has(s,'LEWAT')) return 'p-red';
+  if(has(s,'Menunggu TTD')||has(s,'bindex')) return 'p-amber';
+  if(has(s,'Siap disebar')) return 'p-teal';
+  if(has(s,'Talenta')) return 'p-purple';
+  return 'p-grey';
+}
+function cekSt(s){
+  if(has(s,'TIDAK ADA KONTRAK')) return {c:'p-red',l:'Tidak ada kontrak tercatat'};
+  if(has(s,'SUDAH HABIS')) return {c:'p-red',l:'Kontrak terakhir sudah habis'};
+  if(has(s,'Habis ≤')) return {c:'p-amber',l:'Habis ≤ 30 hari'};
+  if(has(s,'OK')&&String(s).trim()==='OK') return {c:'p-green',l:'OK'};
+  if(!s) return {c:'p-grey',l:'–'};
+  return {c:'p-amber',l:String(s)};
+}
+function sisa(s){
+  var h=hari(s); if(h===null) return '<span class="muted">–</span>';
+  if(h<0) return pill('Lewat '+(-h)+' hari','p-red');
+  if(h<=14) return pill('Sisa '+h+' hari','p-red');
+  if(h<=30) return pill('Sisa '+h+' hari','p-amber');
+  return pill('Sisa '+h+' hari','p-grey');
+}
+
+/* ===================== load & aksi ===================== */
+function load(){
+  if(!RPC_URL&&(typeof google==='undefined'||!google.script)){   // tidak ada jalur ke server sama sekali
+    document.getElementById('meta').textContent='Belum terpasang';
+    document.getElementById('main').innerHTML='<div class="card"><h2>File ini tidak bisa dibuka langsung di browser</h2><p>Aplikasi ini harus dipasang di <b>Apps Script</b> Google Sheet Sistem Kontrak, lalu dibuka lewat menu <b>Sistem Kontrak → ▶ Buka Aplikasi</b>.</p></div>';
+    return;
+  }
+  if(!TOKEN){ tampilLogin(''); return; }
+  overlay('<div class="spin"></div><div class="empty" style="padding:0">Memuat data…</div>');
+  R().withSuccessHandler(function(d){D=d;TODAY=pd(d.meta.today)||new Date();closeOv();render();})
+    .withFailureHandler(function(e){
+      if(sesiHabis(e)) return;
+      overlay('<h3>Gagal memuat data</h3><pre>'+esc(e.message||e)+'</pre><div class="act"><button class="btn pri" onclick="load()">Coba lagi</button></div>');})
+    .appData(TOKEN);
+}
+function sesiHabis(e){
+  if(String(e&&e.message||e).indexOf('SESI_HABIS')<0) return false;
+  closeOv(); simpanToken(''); D=null; tampilLogin('Sesi berakhir. Silakan masuk lagi.'); return true;
+}
+function tampilLogin(msg){
+  document.getElementById('meta').textContent='Silakan masuk';
+  document.getElementById('nav').innerHTML=''; document.getElementById('who').innerHTML='';
+  document.getElementById('btnOut').style.display='none'; document.getElementById('btnLoad').style.display='none';
+  document.getElementById('main').innerHTML='<form class="login" onsubmit="masuk();return false"><h2>Masuk</h2><p>Sistem Kontrak · Jus Antara</p>'+
+    '<label>Username</label><input id="lu" autocomplete="username" autofocus>'+
+    '<label>Password</label><input id="lp" type="password" autocomplete="current-password">'+
+    '<button class="btn pri" id="lb" type="submit">Masuk</button><div class="err" id="le">'+esc(msg||'')+'</div></form>';
+  setTimeout(function(){var x=document.getElementById('lu'); if(x) x.focus();},50);
+}
+function masuk(){
+  var u=document.getElementById('lu').value.trim(), p=document.getElementById('lp').value;
+  if(!u||!p){document.getElementById('le').textContent='Isi username dan password.';return;}
+  var b=document.getElementById('lb'); b.disabled=true; b.textContent='Memeriksa…';
+  R().withSuccessHandler(function(r){ simpanToken(r.token); document.getElementById('btnLoad').style.display=''; load(); })
+    .withFailureHandler(function(e){ b.disabled=false; b.textContent='Masuk'; document.getElementById('le').textContent=String(e.message||e).replace(/^Error:\s*/,''); })
+    .appLogin(u,p);
+}
+function keluar(){
+  var t=TOKEN; simpanToken(''); D=null;
+  R().appLogout(t); tampilLogin('Anda sudah keluar.');
+}
+function jalankan(key){
+  if(!isAdmin()) return;
+  var a=AKSI[key];
+  if(a.konfirmasi){
+    overlay('<h3>'+esc(a.t)+'</h3><pre>'+esc(a.konfirmasi)+'</pre><div class="act"><button class="btn" onclick="closeOv()">Batal</button><button class="btn pri" onclick="go(\''+key+'\')">Ya, jalankan</button></div>');
+  } else go(key);
+}
+function go(key){
+  var a=AKSI[key];
+  overlay('<div class="spin"></div><h3 style="text-align:center">'+esc(a.t)+'…</h3><div class="empty" style="padding:0">Jangan tutup jendela ini. Bisa makan waktu sampai beberapa menit.</div>');
+  R().withSuccessHandler(function(msg){
+      overlay('<h3>✓ '+esc(a.t)+'</h3><pre>'+esc(msg)+'</pre><div class="act"><button class="btn pri" onclick="load()">OK</button></div>');
+    }).withFailureHandler(function(e){
+      if(sesiHabis(e)) return;
+      overlay('<h3>Gagal: '+esc(a.t)+'</h3><pre>'+esc(e.message||e)+'</pre><div class="act"><button class="btn" onclick="closeOv()">Tutup</button></div>');
+    }).appAksi(TOKEN,key);
+}
+function overlay(html){document.getElementById('box').innerHTML=html;document.getElementById('ov').classList.add('on');}
+function closeOv(){document.getElementById('ov').classList.remove('on');}
+function tab(v,opt){VIEW=v;if(opt){for(var k in opt){if(v==='perlu')F[k]=opt[k];if(v==='karyawan')FE[k]=opt[k];if(v==='dibuat')FK[k]=opt[k];}}render();window.scrollTo(0,0);}
+
+/* ===================== render ===================== */
+function render(){
+  var m=D.meta, u=D.user||{};
+  document.getElementById('who').innerHTML=u.viaSheet?'':'<b>'+esc(u.nama)+'</b>'+esc(u.peran);
+  document.getElementById('btnOut').style.display=u.viaSheet?'none':'';
+  document.getElementById('btnLoad').style.display='';
+  document.getElementById('meta').textContent='Data Talenta: '+(m.talentaUpdated?tglJam(m.talentaUpdated):'belum pernah diimport')+'  ·  Hari ini: '+tgl(m.today);
+  var aktif=D.rekap.filter(function(r){var g=tahap(r['Tahap']).g;return g!=='selesai'&&g!=='tidak';});
+  var nav='';
+  TABS.forEach(function(t){
+    var c='';
+    if(t[0]==='perlu') c='<span class="cnt">'+aktif.length+'</span>';
+    if(t[0]==='data'){var n=count(D.entitas,function(e){return e.status!=='Lengkap';})+outletTanpa().length; if(n) c='<span class="cnt">'+n+'</span>';}
+    nav+='<button class="'+(VIEW===t[0]?'on':'')+'" onclick="tab(\''+t[0]+'\')">'+t[1]+c+'</button>';
+  });
+  document.getElementById('nav').innerHTML=nav;
+  var fn={ringkasan:vRingkasan,perlu:vPerlu,dibuat:vDibuat,karyawan:vKaryawan,data:vData}[VIEW];
+  document.getElementById('main').innerHTML=fn();
+}
+function outletTanpa(){return D.stores.filter(function(s){return s.tipe==='Outlet'&&!s.entitas;});}
+
+/* ---------- RINGKASAN ---------- */
+function vRingkasan(){
+  var R=D.rekap, T=D.tracking, K=D.kontrak;
+  var by=function(g){return count(R,function(r){return tahap(r['Tahap']).g===g;});};
+  var nKirim=count(R,function(r){return String(r['Tahap']).indexOf('2.')===0;});
+  var nAM=by('am'), nKurang=by('kurang'), nSiap=by('siap');
+  var nTal=count(R,function(r){return String(r['Tahap']).indexOf('6.')===0;});
+  var nTTD=count(R,function(r){return String(r['Tahap']).indexOf('7.')===0;});
+  var nHabis=count(T,function(t){return has(t['Cek'],'SUDAH HABIS');});
+  var nTanpa=count(T,function(t){return has(t['Cek'],'TIDAK ADA KONTRAK');});
+  var n30=count(T,function(t){return has(t['Cek'],'Habis ≤');});
+  var bulan=TODAY.getMonth(), tahun=TODAY.getFullYear();
+  var rekapBulanIni=count(R,function(r){var d=pd(r['Periode Rekap']);return d&&d.getMonth()===bulan&&d.getFullYear()===tahun;});
+
+  // langkah berikutnya
+  var nx;
+  if(!D.meta.talentaUpdated) nx=['Import data Talenta dulu','Belum ada data karyawan di sistem.','import'];
+  else if(!rekapBulanIni) nx=['Rekap kontrak bulan ini belum dijalankan','Sistem akan menyusun daftar karyawan yang kontraknya sudah lewat / mau habis.','rekap'];
+  else if(nKirim) nx=[nKirim+' karyawan siap dikirim ke pemutus','Kirim link supaya SM / AM / Head mengisi keputusan perpanjangan.','kirim'];
+  else if(nSiap) nx=[nSiap+' kontrak siap di-generate','Keputusan sudah masuk dan data lengkap.','generate'];
+  else if(nTal) nx=[nTal+' kontrak perlu update di Talenta','Buat file Bulk Transfer, lalu import di Talenta.','talenta'];
+  else if(nAM) nx=['Menunggu keputusan pemutus ('+nAM+')','Keputusan masuk otomatis begitu diisi. Pengingat & eskalasi jalan otomatis; bisa juga kirim pengingat lewat WhatsApp di bawah.',null];
+  else if(nKurang) nx=[nKurang+' kontrak tertahan karena data kurang','Lihat kendalanya di tab Perlu Kontrak.',null];
+  else nx=['Semua beres untuk bulan ini','Tidak ada yang perlu ditindaklanjuti sekarang.',null];
+  var h='<div class="next"><div class="ic">→</div><div><b>'+esc(nx[0])+'</b><span>'+esc(nx[1])+'</span></div><div class="sp"></div>'+
+    (nx[2]&&!isAdmin()?'<button class="btn" onclick="tab(\'perlu\')">Lihat daftar</button>':'')+
+    (nx[2]&&isAdmin()?'<button class="btn pri" onclick="jalankan(\''+nx[2]+'\')">'+esc(AKSI[nx[2]].t)+'</button>':nx[2]?'':(nKurang?'<button class="btn pri" onclick="tab(\'perlu\',{grp:\'kurang\'})">Lihat kendala</button>':''))+'</div>';
+
+  var warn=[];
+  if(!D.meta.letterNumber) warn.push('File Letter Number belum terhubung (menu Sistem Kontrak → Hubungkan file Letter Number).');
+  var ent=count(D.entitas,function(e){return e.status!=='Lengkap';}), ot=outletTanpa().length;
+  if(ent||ot) warn.push((ent?ent+' entitas belum lengkap':'')+(ent&&ot?' dan ':'')+(ot?ot+' outlet belum punya entitas':'')+' → kontraknya akan tertahan. <a href="#" onclick="tab(\'data\');return false">Lihat</a>');
+  if(warn.length) h+='<div class="warn">⚠ '+warn.join('<br>⚠ ')+'</div>';
+  var M=D.mutasi||[];
+  if(M.length){
+    h+='<div class="card"><h2>Mutasi perlu tindakan <small>'+M.length+' karyawan pindah unit di Talenta. Setelah beres, ubah Status jadi "Selesai" di sheet MUTASI.</small></h2>'+
+      '<div style="overflow:auto"><table><thead><tr><th>Terdeteksi</th><th>Nama</th><th>Dari</th><th>Ke</th><th>Jenis</th><th>Tindakan</th></tr></thead><tbody>'+
+      M.map(function(m){return '<tr><td class="small">'+esc(m['Tgl Terdeteksi'])+'</td><td><b>'+esc(m['Nama'])+'</b><div class="small">'+esc(m['Employee ID'])+'</div></td>'+
+        '<td class="small">'+esc(m['Unit Lama'])+'<div>'+esc(m['Entitas Lama'])+'</div></td><td class="small">'+esc(m['Unit Baru'])+'<div>'+esc(m['Entitas Baru'])+'</div></td>'+
+        '<td>'+pill(m['Jenis Mutasi'],m['Jenis Mutasi']==='Pindah entitas'?'red':'amber')+'</td>'+
+        '<td class="small">'+esc(m['Tindakan'])+(m['Catatan']?'<div style="color:var(--red)">'+esc(m['Catatan'])+'</div>':'')+'</td></tr>';}).join('')+
+      '</tbody></table></div></div>';
+  }
+
+  h+='<div class="kpis">'+
+    kpi(nHabis,'Kontrak sudah habis, karyawan masih aktif','red',"tab('karyawan',{cek:'habis'})")+
+    kpi(nTanpa,'Tidak ada kontrak tercatat','red',"tab('karyawan',{cek:'tanpa'})")+
+    kpi(n30,'Habis dalam 30 hari','amber',"tab('karyawan',{cek:'30'})")+
+    kpi(nAM+nKirim,'Menunggu keputusan SM / AM / Head','amber',"tab('perlu',{grp:'am'})")+
+    kpi(nSiap,'Siap generate','blue',"tab('perlu',{grp:'siap'})")+
+    kpi(nTTD+nTal,'Proses update Talenta & TTD','purple',"tab('perlu',{grp:'ttd'})")+
+  '</div>';
+
+  h+='<div class="card"><h2>Alur kontrak bulan ini <small>'+(isAdmin()?'klik tombol untuk menjalankan langkahnya':'tombol proses hanya untuk Admin')+'</small></h2><div class="flow">'+
+    step(1,'import','Tarik data Talenta','Data terakhir: '+(D.meta.talentaUpdated?tglJam(D.meta.talentaUpdated):'–'),'')+
+    step(2,'rekap','Rekap kontrak','Kontrak lewat / mau habis masuk daftar.','<b>'+rekapBulanIni+'</b> masuk rekap bulan ini')+
+    step(3,'kirim','Kirim ke pemutus','Crew → SM, SM / store tanpa SM → AM, back office → Head.','<b>'+nKirim+'</b> siap dikirim',nKirim)+
+    step(4,null,'Keputusan pemutus','Masuk otomatis. Pengingat hari ke-7, eskalasi hari ke-10 sejak dikirim.','<b>'+nAM+'</b> menunggu keputusan',nAM,"tab('perlu',{grp:'am'})")+
+    step(5,'generate','Pembuatan kontrak','Nomor otomatis dari Letter Number.','<b>'+nSiap+'</b> siap · <b>'+nKurang+'</b> data kurang',nSiap)+
+    step(6,'talenta','Update data Talenta','File Bulk Transfer untuk di-import.','<b>'+nTal+'</b> perlu update',nTal)+
+    step(7,null,'Penyebaran & TTD','Print, sebar, TTD, masuk bindex.','<b>'+nTTD+'</b> dalam proses',nTTD,"tab('dibuat')")+
+    step(8,'baru','Karyawan baru','Join ≤ 60 hari & belum ada kontrak.','')+
+  '</div></div>';
+
+  if(isAdmin()) h+=kartuWA();
+
+  // per area
+  var areas=uniq(R.map(function(r){return r['Area'];}).concat(T.map(function(t){return t['Area'];})));
+  var rows='';
+  areas.forEach(function(a){
+    var r=R.filter(function(x){return x['Area']===a;}), t=T.filter(function(x){return x['Area']===a;});
+    var c=[count(r,function(x){var g=tahap(x['Tahap']).g;return g==='am'||g==='kirim';}),count(r,function(x){return tahap(x['Tahap']).g==='kurang';}),
+           count(r,function(x){return tahap(x['Tahap']).g==='siap';}),count(r,function(x){return tahap(x['Tahap']).g==='ttd';}),
+           count(t,function(x){return has(x['Cek'],'SUDAH HABIS');}),count(t,function(x){return has(x['Cek'],'TIDAK ADA KONTRAK');})];
+    rows+='<tr class="click" onclick="tab(\'perlu\',{area:\''+esc(a)+'\',grp:\'aktif\'})"><td><b>'+esc(a)+'</b></td><td>'+esc(D.am[a]||'')+'</td>'+
+      c.map(function(n,i){return '<td class="num">'+(n?(i>=4||i===1?'<b style="color:var(--red)">'+n+'</b>':n):'<span class="muted">0</span>')+'</td>';}).join('')+'</tr>';
+  });
+  h+='<div class="card"><h2>Per area <small>klik baris untuk lihat daftarnya</small></h2>'+(rows?
+    '<table><tr><th>Area</th><th>AM</th><th class="num">Menunggu keputusan</th><th class="num">Data kurang</th><th class="num">Siap generate</th><th class="num">Proses TTD</th><th class="num">Kontrak sudah habis</th><th class="num">Tanpa kontrak</th></tr>'+rows+'</table>'
+    :'<div class="empty">Belum ada data.</div>')+'</div>';
+  return h;
+}
+function kartuWA(){
+  var L=(D.wa||[]).slice().sort(function(a,b){return b.n-a.n;});
+  var h='<div class="card"><h2>Kirim via WhatsApp <small>SM / AM / Head yang belum mengisi keputusan — klik, WhatsApp terbuka dengan pesan siap kirim</small></h2>';
+  if(!L.length) return h+'<div class="empty">Belum ada daftar yang menunggu keputusan. Kirim daftar ke SM / AM / Head dulu.</div></div>';
+  h+='<table><tr><th>Pemutus</th><th class="num">Menunggu</th><th class="num">Sudah lewat</th><th>Link keputusan</th><th></th></tr>';
+  L.forEach(function(x){
+    var ingat=!!x.ingat;
+    var msg=(x.nama?x.nama+', ':'')+(ingat?'*Pengingat* — ':'')+'mohon diisi keputusan perpanjangan kontrak untuk '+x.n+' karyawan'+
+      (x.lewat?' ('+x.lewat+' di antaranya kontraknya sudah lewat)':'')+'.\n\nBuka link berikut di HP, lalu pilih perpanjang berapa bulan (1–6 bulan, part time 1–3 bulan) atau Tidak diperpanjang untuk tiap karyawan (alasan wajib kalau tidak diperpanjang):\n'+
+      (x.url?x.url+'\n':'')+'Batas: '+x.batas+'.\n\nTerima kasih.\nHRD Jus Antara';
+    var btn=x.wa?'<a class="btn sm pri" style="text-decoration:none" href="https://wa.me/'+esc(x.wa)+'?text='+encodeURIComponent(msg)+'">'+(ingat?'Kirim pengingat WA':'Kirim WA')+'</a>'
+      :'<span class="small" style="color:var(--red)">No WA belum diisi (sheet KONTAK_WA)</span>';
+    h+='<tr><td><b>'+esc(x.nama)+'</b><div class="muted small">'+esc(x.email)+'</div></td><td class="num">'+x.n+(x.eskalasi?' '+pill('eskalasi '+x.eskalasi,'p-red'):'')+'</td>'+
+      '<td class="num">'+(x.lewat?'<b style="color:var(--red)">'+x.lewat+'</b>':'0')+'</td><td class="small">'+(x.url?'<a href="'+esc(x.url)+'">Buka</a>':'–')+'</td><td>'+btn+'</td></tr>';
+  });
+  return h+'</table></div>';
+}
+function kpi(n,l,c,on){return '<div class="kpi '+c+'" onclick="'+on+'"><div class="n">'+n+'</div><div class="l">'+esc(l)+'</div></div>';}
+function step(no,key,t,d,c,hot,on){
+  if(key&&!isAdmin()) key=null;
+  var b=key?'<button class="btn sm'+(hot?' pri':'')+'" onclick="jalankan(\''+key+'\')">'+esc(AKSI[key].t)+'</button>':(on?'<button class="btn sm'+(hot?' pri':'')+'" onclick="'+on+'">Lihat daftar</button>':'');
+  return '<div class="step'+(hot?' act':'')+'"><div class="h"><span class="no">'+no+'</span>'+esc(t)+'</div><div class="d">'+esc(d)+'</div>'+(c?'<div class="c">'+c+'</div>':'')+'<div>'+b+'</div></div>';
+}
+
+/* ---------- PERLU KONTRAK ---------- */
+var GRP=[['aktif','Semua yang aktif'],['kirim','Siap dikirim'],['am','Menunggu pemutus'],['kurang','Data kurang'],['siap','Siap generate'],['ttd','Update Talenta & TTD'],['selesai','Selesai'],['tidak','Tidak diperpanjang']];
+function vPerlu(){
+  var R=D.rekap.slice();
+  var areas=uniq(R.map(function(r){return r['Area']||(r['Tipe Unit']==='Back Office JA'?'Back Office':'');}));
+  var h='<div class="bar">';
+  GRP.forEach(function(g){
+    var n=count(R,function(r){var x=tahap(r['Tahap']).g;return g[0]==='aktif'?(x!=='selesai'&&x!=='tidak'):x===g[0];});
+    h+='<button class="chip'+(F.grp===g[0]?' on':'')+'" onclick="F.grp=\''+g[0]+'\';render()">'+g[1]+' ('+n+')</button>';
+  });
+  h+='</div><div class="bar"><input type="search" placeholder="Cari nama / ID / unit…" value="'+esc(F.q)+'" oninput="F.q=this.value;drawPerlu()">'+
+    '<select onchange="F.area=this.value;drawPerlu()"><option value="">Semua area</option>'+areas.map(function(a){return '<option'+(F.area===a?' selected':'')+'>'+esc(a)+'</option>';}).join('')+'</select>'+
+    '<span class="muted small" id="pinfo"></span></div><div class="tbl" id="ptbl"></div>';
+  setTimeout(drawPerlu,0);
+  return h;
+}
+function drawPerlu(){
+  var q=F.q.toLowerCase();
+  var R=D.rekap.filter(function(r){
+    var g=tahap(r['Tahap']).g;
+    if(F.grp==='aktif'){if(g==='selesai'||g==='tidak')return false;} else if(g!==F.grp) return false;
+    var area=r['Area']||(r['Tipe Unit']==='Back Office JA'?'Back Office':'');
+    if(F.area&&area!==F.area) return false;
+    if(q&&(r['Nama']+' '+r['Employee ID']+' '+r['Unit']).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  }).sort(function(a,b){return String(a['End Date Saat Ini']).localeCompare(String(b['End Date Saat Ini']));});
+  document.getElementById('pinfo').textContent=R.length+' karyawan';
+  if(!R.length){document.getElementById('ptbl').innerHTML='<div class="empty">'+(D.rekap.length?'Tidak ada yang cocok dengan filter.':'Daftar masih kosong. Jalankan <b>Rekap kontrak bulan ini</b> di tab Ringkasan.')+'</div>';return;}
+  var h='<table><tr><th>Karyawan</th><th>Unit / Area</th><th>Jabatan</th><th>Kontrak habis</th><th>Keputusan</th><th>Status</th><th>Kendala / catatan</th><th>No kontrak</th></tr>';
+  R.forEach(function(r){
+    var t=tahap(r['Tahap']);
+    var kendala='';
+    if(t.g==='kurang') kendala='<span style="color:var(--red)">'+esc(String(r['Tahap']).replace(/^4\.\s*Data kurang:\s*/,'').replace(/^[14]\.\s*/,'')||r['Cek Generate'])+'</span>';
+    else if(r['Alasan']) kendala=esc(r['Alasan']);
+    var kep=r['Keputusan']?esc(r['Keputusan'])+(r['Tgl Mulai Baru']?'<div class="muted small">'+tgl(r['Tgl Mulai Baru'])+' – '+tgl(r['Tgl Berakhir Baru'])+'</div>':''):'<span class="muted">Belum diputuskan</span>';
+    var pk=Number(r['Total PKWT (bln)'])||0;
+    h+='<tr class="click" onclick="tab(\'karyawan\',{sel:\''+esc(r['Employee ID'])+'\',q:\'\',cek:\'\'})">'+
+      '<td><b>'+esc(r['Nama'])+'</b><div class="muted small">'+esc(r['Employee ID'])+' · '+esc(r['Jenis'])+(r['Kontrak Tercatat']!==''?' · '+esc(r['Kontrak Tercatat'])+'x kontrak':'')+'</div></td>'+
+      '<td>'+esc(r['Unit'])+'<div class="muted small">'+esc(r['Area']||r['Tipe Unit'])+(r['Pemutus']?' · '+esc(r['Pemutus']):'')+'</div></td>'+
+      '<td>'+esc(r['Jabatan'])+'</td>'+
+      '<td>'+tgl(r['End Date Saat Ini'])+'<div>'+sisa(r['End Date Saat Ini'])+'</div></td>'+
+      '<td>'+kep+(pk>=54?'<div>'+pill('PKWT '+pk+' bln','p-red')+'</div>':'')+'</td>'+
+      '<td>'+pill(t.l,t.c)+'</td><td class="small">'+kendala+'</td><td class="small">'+esc(r['No Kontrak'])+'</td></tr>';
+  });
+  document.getElementById('ptbl').innerHTML=h+'</table>';
+}
+
+/* ---------- KONTRAK DIBUAT ---------- */
+function vDibuat(){
+  var sts=uniq(D.kontrak.map(function(k){return k['Status'];}));
+  var h='<div class="bar"><input type="search" placeholder="Cari nama / no kontrak / unit…" value="'+esc(FK.q)+'" oninput="FK.q=this.value;drawDibuat()">'+
+    '<select onchange="FK.st=this.value;drawDibuat()"><option value="">Semua status</option>'+sts.map(function(s){return '<option'+(FK.st===s?' selected':'')+'>'+esc(s)+'</option>';}).join('')+'</select>'+
+    '<span class="muted small" id="kinfo"></span></div><div class="tbl" id="ktbl"></div>';
+  setTimeout(drawDibuat,0);
+  return h;
+}
+function drawDibuat(){
+  var q=FK.q.toLowerCase();
+  var K=D.kontrak.filter(function(k){
+    if(FK.st&&k['Status']!==FK.st) return false;
+    if(q&&(k['Nama']+' '+k['No Kontrak']+' '+k['Unit']+' '+k['Employee ID']).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  }).sort(function(a,b){return String(b['Tgl Generate']).localeCompare(String(a['Tgl Generate']));});
+  document.getElementById('kinfo').textContent=K.length+' kontrak';
+  if(!K.length){document.getElementById('ktbl').innerHTML='<div class="empty">'+(D.kontrak.length?'Tidak ada yang cocok.':'Belum ada kontrak yang dibuat lewat sistem.')+'</div>';return;}
+  var h='<table><tr><th>No kontrak</th><th>Karyawan</th><th>Unit</th><th>Jenis</th><th>Periode</th><th>Status</th><th>File</th>'+(bisaTTD()?'<th>Penyebaran & TTD</th>':'')+'</tr>';
+  K.forEach(function(k){
+    h+='<tr><td class="small"><b>'+esc(k['No Kontrak'])+'</b><div class="muted">dibuat '+tgl(k['Tgl Generate'])+'</div></td>'+
+      '<td><b>'+esc(k['Nama'])+'</b><div class="muted small">'+esc(k['Employee ID'])+' · kontrak ke-'+esc(k['Kontrak ke-'])+'</div></td>'+
+      '<td>'+esc(k['Unit'])+'<div class="muted small">'+esc(k['Entitas'])+'</div></td><td class="small">'+esc(k['Jenis Dokumen'])+'</td>'+
+      '<td class="small">'+tgl(k['Tgl Mulai'])+' – '+tgl(k['Tgl Berakhir'])+'</td>'+
+      '<td>'+pill(k['Status']||'–',kontrakSt(k['Status']))+(k['Catatan']?'<div class="small" style="color:var(--red);margin-top:4px">'+esc(k['Catatan'])+'</div>':'')+'</td>'+
+      '<td class="small">'+(k['Link PDF']?'<a href="'+esc(k['Link PDF'])+'">PDF</a>':'')+(k['Link Dokumen']?' · <a href="'+esc(k['Link Dokumen'])+'">Doc</a>':'')+'</td>'+
+      (bisaTTD()?'<td>'+tombolTTD(k)+'</td>':'')+'</tr>';
+  });
+  document.getElementById('ktbl').innerHTML=h+'</table>';
+}
+
+function tombolTTD(k){
+  if(k['Status TTD']==='Batal') return '<span class="muted small">–</span>';
+  var no=esc(k['No Kontrak']), b=function(a,t,pri){return '<button class="btn sm'+(pri?' pri':'')+'" onclick="updTTD(\''+no+'\',\''+a+'\')">'+t+'</button>';};
+  var info=[];
+  if(k['Tgl Print']) info.push('Print '+tgl(k['Tgl Print']));
+  if(k['Tgl Distribusi']) info.push('Disebar '+tgl(k['Tgl Distribusi'])+(k['Distributor']?' ('+esc(k['Distributor'])+')':''));
+  if(k['Tgl TTD']) info.push('TTD '+tgl(k['Tgl TTD']));
+  var acts='';
+  if(!k['Tgl Distribusi']) acts=(k['Tgl Print']?'':b('print','Sudah diprint'))+b('sebar','Sudah disebar',true);
+  else if(k['Status TTD']!=='TTD lengkap') acts=b('ttd','TTD lengkap',true);
+  else if(k['Masuk Bindex']!=='Sudah') acts=b('bindex','Masuk bindex',true);
+  else acts='<span class="pill p-green">Beres</span>';
+  return '<div class="acts">'+acts+'</div>'+(info.length?'<div class="muted small" style="margin-top:4px">'+info.join(' · ')+'</div>':'');
+}
+function updTTD(no,aksi){
+  if(aksi==='sebar'){
+    overlay('<h3>Tandai sudah disebar</h3><pre>Kontrak '+esc(no)+'</pre><label class="small">Disebar oleh / dibawa siapa?</label><br>'+
+      '<input id="dist" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0 16px" value="'+esc(D.user&&D.user.nama||'')+'">'+
+      '<div class="act"><button class="btn" onclick="closeOv()">Batal</button><button class="btn pri" onclick="kirimTTD(\''+esc(no)+'\',\'sebar\',document.getElementById(\'dist\').value)">Simpan</button></div>');
+    return;
+  }
+  kirimTTD(no,aksi,'');
+}
+function kirimTTD(no,aksi,dist){
+  overlay('<div class="spin"></div><div class="empty" style="padding:0">Menyimpan…</div>');
+  R().withSuccessHandler(function(st){
+      D.kontrak.forEach(function(k){ if(k['No Kontrak']===no){
+        var t=D.meta.today;
+        if(aksi==='print') k['Tgl Print']=t;
+        if(aksi==='sebar'){ if(!k['Tgl Print']) k['Tgl Print']=t; k['Tgl Distribusi']=t; k['Distributor']=dist; k['Status TTD']='Disebar'; }
+        if(aksi==='ttd'){ k['Status TTD']='TTD lengkap'; k['Tgl TTD']=t; }
+        if(aksi==='bindex') k['Masuk Bindex']='Sudah';
+        if(st) k['Status']=st; }});
+      closeOv(); drawDibuat();
+    }).withFailureHandler(function(e){
+      if(sesiHabis(e)) return;
+      overlay('<h3>Gagal menyimpan</h3><pre>'+esc(String(e.message||e).replace(/^Error:\s*/,''))+'</pre><div class="act"><button class="btn" onclick="closeOv()">Tutup</button></div>');
+    }).appUpdateKontrak(TOKEN,no,aksi,dist);
+}
+
+/* ---------- CARI KARYAWAN ---------- */
+var CEK=[['','Semua'],['habis','Kontrak sudah habis'],['tanpa','Tanpa kontrak'],['30','Habis ≤ 30 hari'],['lain','Perlu dicek']];
+function vKaryawan(){
+  var h='<div class="bar"><input type="search" placeholder="Cari nama / ID / unit…" value="'+esc(FE.q)+'" oninput="FE.q=this.value;drawList()">';
+  CEK.forEach(function(c){h+='<button class="chip'+(FE.cek===c[0]?' on':'')+'" onclick="FE.cek=\''+c[0]+'\';render()">'+c[1]+'</button>';});
+  h+='<span class="muted small" id="einfo"></span></div><div class="split"><div class="list" id="elist"></div><div id="edet"></div></div>';
+  setTimeout(function(){drawList();drawDet();},0);
+  return h;
+}
+function cekMatch(t){
+  var c=t['Cek'];
+  if(FE.cek==='habis') return has(c,'SUDAH HABIS');
+  if(FE.cek==='tanpa') return has(c,'TIDAK ADA KONTRAK');
+  if(FE.cek==='30') return has(c,'Habis ≤');
+  if(FE.cek==='lain') return c&&String(c).trim()!=='OK'&&!has(c,'SUDAH HABIS')&&!has(c,'TIDAK ADA KONTRAK')&&!has(c,'Habis ≤');
+  return true;
+}
+function drawList(){
+  var q=FE.q.toLowerCase();
+  var L=D.tracking.filter(function(t){return cekMatch(t)&&(!q||(t['Nama']+' '+t['Employee ID']+' '+t['Unit']).toLowerCase().indexOf(q)>-1);});
+  document.getElementById('einfo').textContent=L.length+' karyawan';
+  var h='';
+  L.slice(0,300).forEach(function(t){
+    var c=cekSt(t['Cek']);
+    h+='<div class="li'+(FE.sel===t['Employee ID']?' on':'')+'" onclick="FE.sel=\''+esc(t['Employee ID'])+'\';drawList();drawDet()"><b>'+esc(t['Nama'])+'</b>'+
+      '<div class="muted small">'+esc(t['Unit'])+' · '+esc(t['Employee ID'])+'</div><div style="margin-top:4px">'+pill(c.l,c.c)+'</div></div>';
+  });
+  if(L.length>300) h+='<div class="empty small">Menampilkan 300 pertama — persempit pencarian.</div>';
+  document.getElementById('elist').innerHTML=h||'<div class="empty">Tidak ada yang cocok.</div>';
+}
+function drawDet(){
+  var el=document.getElementById('edet');
+  if(!FE.sel){el.innerHTML='<div class="card"><div class="empty">Pilih karyawan di sebelah kiri untuk melihat riwayat kontraknya.</div></div>';return;}
+  var id=FE.sel, t=D.tracking.filter(function(x){return x['Employee ID']===id;})[0]||{};
+  var r=D.rekap.filter(function(x){return x['Employee ID']===id;});
+  var hist=D.riwayat.filter(function(x){return x['Employee ID']===id;}).sort(function(a,b){return String(a['Tgl Mulai']).localeCompare(String(b['Tgl Mulai']));});
+  var nama=t['Nama']||(r[0]&&r[0]['Nama'])||(hist[0]&&hist[0]['Nama'])||id;
+  var c=cekSt(t['Cek']);
+  var totBln=0; hist.forEach(function(x){totBln+=Number(x['Durasi (bln)'])||0;});
+  var h='<div class="card"><h2 style="font-size:18px;margin-bottom:4px">'+esc(nama)+'</h2><div class="muted">'+esc(id)+' · '+esc(t['Unit']||'')+(t['Area']?' · '+esc(t['Area']):'')+(t['AM']?' · AM '+esc(t['AM']):'')+'</div>'+
+    '<div style="margin-top:8px">'+pill(c.l,c.c)+'</div>'+
+    '<div class="facts"><div class="fact"><div class="l">Status karyawan</div><div class="v">'+esc(t['Status Karyawan']||'–')+'</div></div>'+
+    '<div class="fact"><div class="l">Join date</div><div class="v">'+tgl(t['Join Date'])+'</div></div>'+
+    '<div class="fact"><div class="l">End date di Talenta</div><div class="v">'+tgl(t['End Date Talenta'])+'</div></div>'+
+    '<div class="fact"><div class="l">Kontrak tercatat</div><div class="v">'+(t['Kontrak Tercatat']!==undefined&&t['Kontrak Tercatat']!==''?esc(t['Kontrak Tercatat'])+'x':hist.length+'x')+(totBln?' · '+Math.round(totBln)+' bln':'')+'</div></div></div>';
+  if(r.length){
+    h+='<h2>Proses saat ini</h2><table><tr><th>Jenis</th><th>Kontrak habis</th><th>Keputusan</th><th>Status</th><th>No kontrak</th></tr>';
+    r.forEach(function(x){var tp=tahap(x['Tahap']);h+='<tr><td>'+esc(x['Jenis'])+'</td><td>'+tgl(x['End Date Saat Ini'])+'</td><td>'+esc(x['Keputusan']||'–')+'</td><td>'+pill(tp.l,tp.c)+'</td><td class="small">'+esc(x['No Kontrak'])+'</td></tr>';});
+    h+='</table><br>';
+  }
+  h+='<h2>Riwayat kontrak</h2>';
+  if(!hist.length) h+='<div class="empty">Belum ada kontrak tercatat untuk karyawan ini.</div>';
+  else{
+    h+='<div class="tl">';
+    hist.forEach(function(x,i){
+      h+='<div class="it"><b>Kontrak ke-'+esc(x['Kontrak ke-']||(i+1))+'</b> · '+tgl(x['Tgl Mulai'])+' – '+tgl(x['Tgl Berakhir'])+
+        (x['Durasi (bln)']?' <span class="muted">('+esc(x['Durasi (bln)'])+' bln)</span>':'')+
+        '<div class="small muted">'+esc(x['Unit'])+(x['No Kontrak']?' · '+esc(x['No Kontrak']):'')+(x['Sumber']?' · sumber: '+esc(x['Sumber']):'')+'</div>'+
+        '<div style="margin-top:4px">'+(x['Status Akhir']||x['Status']?pill(x['Status Akhir']||x['Status'],kontrakSt(x['Status Akhir']||x['Status'])):'')+
+        (x['Link File']?' <a class="small" href="'+esc(x['Link File'])+'">Buka file</a>':' <span class="small" style="color:var(--red)">file tidak ada</span>')+'</div></div>';
+    });
+    h+='</div>';
+  }
+  el.innerHTML=h+'</div>';
+}
+
+/* ---------- DATA BELUM LENGKAP ---------- */
+function vData(){
+  var E=D.entitas.filter(function(e){return e.status!=='Lengkap';});
+  var O=outletTanpa();
+  var h='<div class="grid2"><div class="card"><h2>Entitas belum lengkap <small>'+E.length+' dari '+D.entitas.length+' — kontrak outlet yang memakai entitas ini akan tertahan</small></h2>';
+  if(!E.length) h+='<div class="empty">Semua entitas sudah lengkap. 👍</div>';
+  else{
+    var tot={}; E.forEach(function(e){e.kurang.forEach(function(k){tot[k]=(tot[k]||0)+1;});});
+    h+='<div class="bar">'+Object.keys(tot).sort(function(a,b){return tot[b]-tot[a];}).map(function(k){return pill(k+': '+tot[k]+' kosong','p-red');}).join(' ')+'</div>';
+    h+='<div class="tbl" style="max-height:calc(100vh - 330px)"><table><tr><th>Entitas</th><th>Yang masih kosong</th></tr>';
+    E.forEach(function(e){h+='<tr><td><b>'+esc(e.nama)+'</b><div class="muted small">'+esc(e.bentuk)+'</div></td><td>'+e.kurang.map(function(k){return pill(k,'p-amber');}).join(' ')+'</td></tr>';});
+    h+='</table></div>';
+  }
+  h+='<div class="small muted" style="margin-top:10px">Isi di sheet <b>ENTITAS</b> di spreadsheet, lalu klik ↻ Muat ulang.</div></div>';
+  h+='<div class="card"><h2>Outlet belum punya entitas <small>'+O.length+'</small></h2>';
+  h+=O.length?'<table>'+O.map(function(s){return '<tr><td>'+esc(s.unit)+'</td><td class="muted">'+esc(s.area||'')+'</td></tr>';}).join('')+'</table>':'<div class="empty">Semua outlet sudah punya entitas.</div>';
+  h+='<div class="small muted" style="margin-top:10px">Isi kolom <b>Entitas Kontrak</b> di sheet PENGATURAN.</div></div></div>';
+  return h;
+}
+
+load();
+</script>
+</body>
+</html>
