@@ -25,7 +25,10 @@
   h2{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:20px 4px 10px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
   .card.done{background:#FBFDFB;border-color:#CFE6D8}
-  @media (prefers-reduced-motion:no-preference){.card.baru{animation:kilat 1.4s ease-out}}
+  .card.done.tolak{background:#FFF8F7;border-color:#F1C9C4}
+  .card.tolak .ok{color:var(--red)}
+  @media (prefers-reduced-motion:no-preference){.card.baru{animation:kilat 1.4s ease-out}.card.baru.tolak{animation:kilat-merah 1.4s ease-out}}
+  @keyframes kilat-merah{0%{background:#FCE3E0;border-color:#C0392B;box-shadow:0 0 0 3px rgba(192,57,43,.22)}100%{background:#FFF8F7;border-color:#F1C9C4;box-shadow:none}}
   @keyframes kilat{0%{background:#DDF2E4;border-color:#2F855A;box-shadow:0 0 0 3px rgba(47,133,90,.25)}100%{background:#FBFDFB;border-color:#CFE6D8;box-shadow:none}}
   .nm{font-weight:700;font-size:17px}
   .meta{font-size:13.5px;color:var(--muted);margin-top:3px;line-height:1.45}
@@ -145,7 +148,7 @@ function render(){
 }
 function kartu(x){
   var id=esc(x.id), edit=!x.kep||OPEN[x.id]||x.pilihan;
-  var h='<div class="card'+(edit?'':' done')+(x.baru&&!edit?' baru':'')+'" id="c-'+id+'"><div class="nm">'+esc(x.nama)+'</div>'+
+  var h='<div class="card'+(edit?'':' done')+(!edit&&x.kep==='Tidak diperpanjang'?' tolak':'')+(x.baru&&!edit?' baru':'')+'" id="c-'+id+'"><div class="nm">'+esc(x.nama)+'</div>'+
     '<div class="meta">'+esc(x.jabatan)+' · '+esc(x.unit)+'</div>'+
     '<div class="tags">'+(x.lewat?'<span class="tag red">Kontrak sudah lewat: '+esc(x.end)+'</span>':'<span class="tag">Kontrak berakhir '+esc(x.end)+'</span>')+
     (x.partTime?'<span class="tag">Part time</span>':'')+(x.masa?'<span class="tag">Masa kerja '+esc(masa(x.masa))+'</span>':'')+
@@ -161,7 +164,7 @@ function kartu(x){
       '<div class="row"><button class="btn" onclick="simpanTidak(\''+id+'\')">Simpan</button>'+(x.kep?'<button class="btn light" onclick="batal(\''+id+'\')">Batal</button>':'')+'</div></div>'+
       (x.kep&&!pil&&sel!=='Tidak diperpanjang'?'<div class="row" style="margin-top:8px"><button class="btn light" onclick="batal(\''+id+'\')">Batal ubah</button></div>':'');
   } else {
-    h+='<div class="ok">'+(x.pending?'<span class="pend">menyimpan…</span>':'✓')+' <div>'+esc(x.kep==='Tidak diperpanjang'?'Tidak diperpanjang':'Diperpanjang '+x.kep)+
+    h+='<div class="ok">'+(x.pending?'<span class="pend">menyimpan…</span>':(x.kep==='Tidak diperpanjang'?'✕':'✓'))+' <div>'+esc(x.kep==='Tidak diperpanjang'?'Tidak diperpanjang':'Diperpanjang '+x.kep)+
       (akhirDari(x,x.kep)?'<small>berlaku s/d '+esc(akhirDari(x,x.kep))+'</small>':'')+
       (x.kep==='Tidak diperpanjang'&&x.alasan?'<small>Alasan: '+esc(x.alasan)+'</small>':'')+(x.oleh?'<small>oleh '+esc(x.oleh)+'</small>':'')+'</div>'+
       '<button class="chg" onclick="ubah(\''+id+'\')">Ubah</button></div>';
@@ -203,7 +206,7 @@ function kirim(id,kep,alasan){
   setTimeout(function(){
     if(x.ver!==v) return;
     x.pilihan=''; x.baru=true; render();
-    toast('✓ '+x.nama+': '+(kep==='Tidak diperpanjang'?'Tidak diperpanjang':'Perpanjang '+kep+(akhirDari(x,kep)?' (s/d '+akhirDari(x,kep)+')':'')));
+    toast((kep==='Tidak diperpanjang'?'✕ ':'✓ ')+x.nama+': '+(kep==='Tidak diperpanjang'?'Tidak diperpanjang':'Perpanjang '+kep+(akhirDari(x,kep)?' (s/d '+akhirDari(x,kep)+')':'')));
     setTimeout(function(){ if(x.ver===v){ x.baru=false; var c=document.getElementById('c-'+x.id); if(c) c.classList.remove('baru'); } },1500);
   },550);
 }
