@@ -78,6 +78,29 @@
   .sync{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:5;background:var(--amber-bg);color:var(--amber);font-size:13px;font-weight:600;text-align:center;padding:7px 14px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap}
   .sync:empty{display:none}
   footer{font-size:12px;color:var(--muted);text-align:center;margin-top:26px;line-height:1.5}
+  .warn.merah{background:var(--red-bg);color:var(--red)}
+  .dur button i{display:block;font-style:normal;font-size:10px;font-weight:700;color:var(--red);margin-top:2px}
+  .dur button.sel i{color:#fff}
+  .usul{margin-top:12px;background:var(--amber-bg);border-radius:10px;padding:11px 12px;font-size:14.5px;line-height:1.45}
+  .usul b{font-size:15.5px}
+  .usul small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+  .aksi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .aksi .btn{padding:13px 8px}
+  .btn.ok2{background:var(--green)}
+  .btn.kecil{padding:8px 12px;font-size:14px}
+  .tunggu{margin-top:10px;color:var(--amber);font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:10px}
+  .tunggu .chg{margin-left:auto}
+  .card.usulan{background:#FFFCF5;border-color:#F0DDB5}
+  .ok.amber{color:var(--amber)}
+  .smrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+  .smrow:first-of-type{border-top:0}
+  .smrow .nm2{font-weight:700;font-size:15px}
+  .smrow .mt{font-size:12.5px;color:var(--muted)}
+  .smrow .sp{flex:1}
+  a.btn{text-decoration:none;display:inline-block;text-align:center}
+  .btn.wa{background:#1F8F4E}
+  .semua{width:100%;margin:0 0 12px}
+  .reload{margin-top:12px}
 </style>
 </head>
 <body>
@@ -88,12 +111,13 @@
 <script>
 /* Panggil server: fetch ke doPost (tidak bergantung akun Google — aman di browser yang login >1 akun).
    Kalau jalur fetch belum pernah berhasil dan gagal di jaringan (mis. deployment khusus pemilik), jatuh ke google.script.run.
-   Bentuknya sama dengan google.script.run: R().withSuccessHandler(f).withFailureHandler(g).namaFungsi(arg...) */
+   Bentuknya sama dengan google.script.run: R().withSuccessHandler(f).withFailureHandler(g).namaFungsi(arg...)
+   Tiap panggilan dibatasi 20 detik: lewat dari itu dicoba sekali lagi, lalu muncul pesan koneksi lambat (tidak muter terus). */
 var RPC_URL = 'https://script.google.com/macros/s/AKfycbxYmGjNnsRI2pPtD_qsBP9D0i-rETT4nIigXgEuU0mbcDcguw16VDN7jHrVeSDj5_DL/exec';
-var RPC_OK = false;
+var RPC_OK = false, BATAS_RPC = 20000;
 function R(){
   var s = null, f = null, o = { withSuccessHandler: function(x){ s = x; return o; }, withFailureHandler: function(x){ f = x; return o; } };
-  ['appLogin','appLogout','appData','appAksi','appUpdateKontrak','pkData','pkSimpan'].forEach(function(n){
+  ['appLogin','appLogout','appData','appAksi','appUpdateKontrak','appKonfirmasi5','pkData','pkSimpan','pkSetujui'].forEach(function(n){
     o[n] = function(){ rpc_(n, Array.prototype.slice.call(arguments), s, f); };
   });
   return o;
@@ -103,66 +127,108 @@ function rpc_(n, a, s, f){
     if (typeof google === 'undefined' || !google.script) { if (f) f(new Error('Tidak bisa terhubung ke server. Periksa internet lalu muat ulang halaman.')); return; }
     var g = google.script.run; if (s) g = g.withSuccessHandler(s); if (f) g = g.withFailureHandler(f); g[n].apply(g, a); }
   if (!RPC_URL || !window.fetch) { lama(); return; }
-  var coba = 0;
+  var coba = 0, batas = n === 'appAksi' ? 360000 : BATAS_RPC;
   (function kirim(){
     coba++;
-    var j = null;
-    fetch(RPC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ f: n, a: a }), redirect: 'follow' })
+    var j = null, selesai = false, habis = false, ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    function gagalCoba(){
+      if (coba < 2) { setTimeout(kirim, habis ? 0 : 1500); return; }      // gangguan sesaat / lambat → coba sekali lagi
+      if (!RPC_OK && !habis) { lama(); return; }                           // jalur fetch belum pernah jalan → pakai jalur lama
+      if (f) f(new Error(habis ? 'Koneksi lambat: server belum menjawab. Periksa sinyal lalu coba lagi.' : 'Koneksi terputus. Periksa internet lalu coba lagi.'));
+    }
+    var to = setTimeout(function(){ if (selesai) return; selesai = true; habis = true; if (ac) { try { ac.abort(); } catch (e) {} } gagalCoba(); }, batas);
+    fetch(RPC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ f: n, a: a }), redirect: 'follow', signal: ac ? ac.signal : undefined })
       .then(function(r){ return r.text(); })
       .then(function(t){ try { j = JSON.parse(t); } catch (x) { throw new TypeError('bukan JSON'); } })
       .then(function(){
+        if (selesai) return; selesai = true; clearTimeout(to);
         RPC_OK = true;
         if (j.ok) { if (s) s(j.r); } else if (f) f(new Error(j.e));
       }, function(){
-        if (coba < 2) { setTimeout(kirim, 1500); return; }   // gangguan sesaat (jaringan HP, 401 sementara) → coba sekali lagi
-        if (!RPC_OK) { lama(); return; }                       // jalur fetch belum pernah jalan → pakai jalur lama
-        if (f) f(new Error('Koneksi terputus. Periksa internet lalu coba lagi.'));
+        if (selesai) return; selesai = true; clearTimeout(to);
+        gagalCoba();
       });
   })();
 }
 var TOK = (new URLSearchParams(location.search).get('k') || '').toLowerCase().replace(/[^a-f0-9]/g, '').slice(0, 40);
 var D = null, OPEN = {};
+var URUT = [], URUT_T = [];   // urutan kartu dikunci sejak halaman dibuka: kartu tidak loncat setelah diputuskan
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.className='toast on';clearTimeout(t._h);t._h=setTimeout(function(){t.className='toast';},2600);}
 function gagal(e){var m=(e&&e.message)||String(e);return m.replace(/^Error:\s*/,'').replace(/^Exception:\s*/,'');}
 function muat(){
-  if(!/^[a-f0-9]{40}$/.test(TOK)){document.getElementById('app').innerHTML='<div class="err"><b>Link tidak lengkap.</b><br>Buka ulang link dari email atau WhatsApp HRD, pastikan tersalin utuh.</div>';return;}
-  R().withSuccessHandler(function(d){D=d;URUT=d.items.map(function(x){return String(x.id);});render();}).withFailureHandler(function(e){
-    document.getElementById('app').innerHTML='<div class="err"><b>Halaman tidak bisa dibuka.</b><br>'+esc(gagal(e))+'</div>';}).pkData(TOK);
+  if(!/^[a-f0-9]{40}$/.test(TOK)){document.getElementById('app').innerHTML='<div class="err"><b>Link tidak lengkap.</b><br>Buka ulang link dari WhatsApp HRD / AM, pastikan tersalin utuh.</div>';return;}
+  document.getElementById('app').innerHTML='<div class="spin"></div>';
+  R().withSuccessHandler(function(d){
+    D=d; D.tinjau=D.tinjau||[]; D.sm=D.sm||[];
+    URUT=d.items.map(function(x){return String(x.id);}); URUT_T=D.tinjau.map(function(x){return String(x.id);});
+    render();
+  }).withFailureHandler(function(e){
+    document.getElementById('app').innerHTML='<div class="err"><b>Halaman tidak bisa dibuka.</b><br>'+esc(gagal(e))+
+      '<div class="reload"><button class="btn" onclick="muat()">Coba lagi</button></div></div>';}).pkData(TOK);
 }
-var URUT=[];   // urutan kartu dikunci sejak halaman dibuka: kartu tidak loncat ke bawah setelah diputuskan
+function isAM(){return D&&(D.tinjau.length||D.sm.length);}
+function urut(arr,ids){return ids.map(function(id){return cariDi(arr,id);}).filter(Boolean).concat(arr.filter(function(x){return ids.indexOf(String(x.id))<0;}));}
 function render(){
-  var I=URUT.map(cari).filter(Boolean).concat(D.items.filter(function(x){return URUT.indexOf(String(x.id))<0;})), belum=I.filter(function(x){return !x.kep;}), sudah=I.filter(function(x){return x.kep;});
-  var h='<div class="sum"><div class="n">Halo <b>'+esc(D.nama||'')+'</b>,</div>';
-  if(!I.length){h+='<div class="info">Saat ini tidak ada karyawan yang menunggu keputusan dari Bapak/Ibu. Terima kasih.</div></div>';document.getElementById('app').innerHTML=h;return;}
-  var pct=Math.round(sudah.length/I.length*100);
-  h+='<div class="n" style="margin-top:6px">'+(belum.length?'<b>'+belum.length+'</b> dari '+I.length+' karyawan belum diputuskan.':(I.some(function(x){return x.pending;})?'Sedang menyimpan… jangan tutup halaman dulu.':'Semua sudah diputuskan dan tersimpan. Terima kasih! ✓'))+'</div>'+
-     '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
-     '<div class="info">Pilih berapa bulan kontrak tiap karyawan diperpanjang (1–6 bulan; part time 1–3 bulan). Tanggal di bawah tiap pilihan adalah tanggal berakhir kontrak barunya. Keputusan langsung tersimpan dan masih bisa diubah sampai kontraknya dibuat HR.'+
-     ' Untuk <b>Tidak diperpanjang</b>, alasan wajib diisi.</div></div>';
-  h+='<h2>Daftar karyawan</h2>'+I.map(kartu).join('');
-  h+='<footer>Link ini khusus untuk Bapak/Ibu. Mohon tidak diteruskan.<br>Ada pertanyaan? Hubungi HRD Jus Antara.</footer>';
   var ae=document.activeElement,fid=ae&&ae.tagName==='TEXTAREA'?ae.id:'',ss=fid?ae.selectionStart:0,se=fid?ae.selectionEnd:0;
-  document.getElementById('app').innerHTML=h;
+  document.getElementById('app').innerHTML=isAM()?halamanAM():halamanPemutus();
   if(fid){var nt=document.getElementById(fid);if(nt){nt.focus();try{nt.setSelectionRange(ss,se);}catch(e){}}}
 }
-function kartu(x){
-  var id=esc(x.id), edit=!x.kep||OPEN[x.id]||x.pilihan;
-  var h='<div class="card'+(edit?'':' done')+(!edit&&x.kep==='Tidak diperpanjang'?' tolak':'')+(x.baru&&!edit?' baru':'')+'" id="c-'+id+'"><div class="nm">'+esc(x.nama)+'</div>'+
-    '<div class="meta">'+esc(x.jabatan)+' · '+esc(x.unit)+'</div>'+
+/* ---------- halaman SM / Head / pemutus biasa ---------- */
+function halamanPemutus(){
+  var I=urut(D.items,URUT), sm=I.some(function(x){return x.peran==='sm';});
+  var belum=I.filter(function(x){return !x.kep;}), sudah=I.filter(function(x){return x.kep;});
+  var h='<div class="sum"><div class="n">Halo <b>'+esc(D.nama||'')+'</b>,</div>';
+  if(!I.length) return h+'<div class="info">Saat ini tidak ada karyawan yang menunggu keputusan dari Bapak/Ibu. Terima kasih.</div></div>';
+  var pct=Math.round(sudah.length/I.length*100);
+  var selesaiTeks=sm?'Semua sudah diusulkan. Tinggal menunggu persetujuan AM. ✓':'Semua sudah diputuskan dan tersimpan. Terima kasih! ✓';
+  h+='<div class="n" style="margin-top:6px">'+(belum.length?'<b>'+belum.length+'</b> dari '+I.length+' karyawan belum '+(sm?'diusulkan':'diputuskan')+'.':(I.some(function(x){return x.pending;})?'Sedang menyimpan… jangan tutup halaman dulu.':selesaiTeks))+'</div>'+
+     '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
+     '<div class="info">Pilih berapa bulan kontrak tiap karyawan diperpanjang (1–6 bulan; part time 1–3 bulan). Tanggal di bawah tiap pilihan adalah tanggal berakhir kontrak barunya.'+
+     (sm?' Pilihan Bapak/Ibu dikirim ke <b>AM</b> sebagai usulan. Kontrak baru dibuat setelah AM menyetujui. Usulan masih bisa diubah selama AM belum memproses.':' Keputusan langsung tersimpan dan masih bisa diubah sampai kontraknya dibuat HR.')+
+     ' Untuk <b>Tidak diperpanjang</b>, alasan wajib diisi.</div></div>';
+  h+='<h2>Daftar karyawan</h2>'+I.map(kartu).join('');
+  return h+'<footer>Link ini khusus untuk Bapak/Ibu. Mohon tidak diteruskan.<br>Ada pertanyaan? Hubungi HRD Jus Antara.</footer>';
+}
+function kepTeks(k){return k==='Tidak diperpanjang'?'Tidak diperpanjang':'Perpanjang '+k;}
+function info(x){
+  return '<div class="nm">'+esc(x.nama)+'</div><div class="meta">'+esc(x.jabatan)+' · '+esc(x.unit)+'</div>'+
     '<div class="tags">'+(x.lewat?'<span class="tag red">Kontrak sudah lewat: '+esc(x.end)+'</span>':'<span class="tag">Kontrak berakhir '+esc(x.end)+'</span>')+
     (x.partTime?'<span class="tag">Part time</span>':'')+(x.masa?'<span class="tag">Masa kerja '+esc(masa(x.masa))+'</span>':'')+
-    (x.eskalasi?'<span class="tag amber">Eskalasi · belum diputus '+esc(x.pemutusAsli||'')+'</span>':'')+'</div>'+
-    peringatan(x);
+    (x.eskalasi?'<span class="tag amber">Eskalasi · belum diputus '+esc(x.pemutusAsli||'')+'</span>':'')+'</div>'+peringatan(x);
+}
+/* grid pilihan durasi + Tidak diperpanjang. t = kartu tinjauan AM */
+function grid(x,sel,pil,t){
+  var id=esc(x.id), cur=t?(x.kep||x.usulan):x.kep;
+  return (x.mulaiMundur?'<div class="note">Kontrak lama sudah lewat, jadi kontrak baru dimulai mundur dari <b>'+esc(x.mulaiMundur)+'</b>. Durasi yang dipilih dihitung dari hari ini.</div>':'')+
+    '<div class="lbl">Perpanjang berapa bulan?</div><div class="dur">'+(x.opsi||[]).map(function(o){var c=cur===o.v&&!sel, on=pil&&sel===o.v, ad=sel===o.v&&!pil;
+      var lbl=on?'dipilih':ad?'dipilih':c?(t&&!x.kep?'usulan SM':'pilihan saat ini'):'s/d '+esc(o.akhir);
+      return '<button class="'+(c||ad?'cur':'')+(on?' sel':'')+'"'+(o.boleh?'':' disabled')+' onclick="pilih(\''+id+'\',\''+esc(o.v)+'\')"><b>'+(on?'✓ ':'')+esc(parseInt(o.v,10))+' bln</b><small>'+lbl+'</small>'+(o.lima?'<i>lewat 5 th</i>':'')+'</button>';}).join('')+'</div>'+
+    '<div class="opts satu"><button class="tidak'+(sel==='Tidak diperpanjang'?' sel':'')+(cur==='Tidak diperpanjang'&&!sel?' cur':'')+'" onclick="pilih(\''+id+'\',\'Tidak diperpanjang\')">Tidak diperpanjang'+(cur==='Tidak diperpanjang'&&!sel?'<small>'+(t&&!x.kep?'usulan SM':'pilihan saat ini')+'</small>':'')+'</button></div>';
+}
+function kotakAlasan(x,tampil,ph,batalBisa){
+  var id=esc(x.id);
+  return '<div class="als" id="a-'+id+'"'+(tampil?' style="display:block"':'')+'><textarea id="t-'+id+'" placeholder="'+esc(ph)+'" oninput="bersihErr(this)">'+esc(OPEN[x.id]&&OPEN[x.id].alasan||'')+'</textarea><div class="errmsg" id="e-'+id+'"></div>'+
+    '<div class="row"><button class="btn" onclick="simpanAlasan(\''+id+'\')">Simpan</button>'+(batalBisa?'<button class="btn light" onclick="batal(\''+id+'\')">Batal</button>':'')+'</div></div>';
+}
+function kartu(x){
+  var id=esc(x.id), sm=x.peran==='sm', edit=!x.final&&(!x.kep||OPEN[x.id]||x.pilihan);
+  var tolak=(x.final||x.kep)==='Tidak diperpanjang';
+  var h='<div class="card'+(edit?'':(sm&&!x.final?' usulan':' done'))+(!edit&&tolak?' tolak':'')+(x.baru&&!edit?' baru':'')+'" id="c-'+id+'">'+info(x);
   if(edit){
     var sel=x.pilihan||OPEN[x.id]&&OPEN[x.id].pilih||'', pil=!!x.pilihan;
-    h+=(x.mulaiMundur?'<div class="note">Kontrak lama sudah lewat, jadi kontrak baru dimulai mundur dari <b>'+esc(x.mulaiMundur)+'</b>. Durasi yang dipilih dihitung dari hari ini.</div>':'')+
-      '<div class="lbl">Perpanjang berapa bulan?</div><div class="dur">'+(x.opsi||[]).map(function(o){var cur=x.kep===o.v&&!sel, on=pil&&sel===o.v;
-        return '<button class="'+(cur?'cur':'')+(on?' sel':'')+'"'+(o.boleh?'':' disabled')+' onclick="pilih(\''+id+'\',\''+esc(o.v)+'\')"><b>'+(on?'✓ ':'')+esc(parseInt(o.v,10))+' bln</b><small>'+(on?'dipilih':cur?'pilihan saat ini':'s/d '+esc(o.akhir))+'</small></button>';}).join('')+'</div>'+
-      '<div class="opts satu"><button class="tidak'+(sel==='Tidak diperpanjang'?' sel':'')+(x.kep==='Tidak diperpanjang'&&!sel?' cur':'')+'" onclick="pilih(\''+id+'\',\'Tidak diperpanjang\')">Tidak diperpanjang'+(x.kep==='Tidak diperpanjang'&&!sel?'<small>pilihan saat ini</small>':'')+'</button></div>'+
-      '<div class="als" id="a-'+id+'"'+(sel==='Tidak diperpanjang'&&!pil?' style="display:block"':'')+'><textarea id="t-'+id+'" placeholder="Tulis alasan (wajib), mis. kinerja, absensi, permintaan karyawan" oninput="bersihErr(this)">'+esc(OPEN[x.id]&&OPEN[x.id].alasan||x.alasan||'')+'</textarea><div class="errmsg" id="e-'+id+'"></div>'+
-      '<div class="row"><button class="btn" onclick="simpanTidak(\''+id+'\')">Simpan</button>'+(x.kep?'<button class="btn light" onclick="batal(\''+id+'\')">Batal</button>':'')+'</div></div>'+
+    if(OPEN[x.id]&&OPEN[x.id].alasan===undefined&&x.kep==='Tidak diperpanjang') OPEN[x.id].alasan=x.alasan;
+    h+=grid(x,sel,pil,false)+kotakAlasan(x,sel==='Tidak diperpanjang'&&!pil,'Tulis alasan (wajib), mis. kinerja, absensi, permintaan karyawan',!!x.kep)+
       (x.kep&&!pil&&sel!=='Tidak diperpanjang'?'<div class="row" style="margin-top:8px"><button class="btn light" onclick="batal(\''+id+'\')">Batal ubah</button></div>':'');
+  } else if(sm&&!x.final){   // usulan terkirim, menunggu AM
+    h+='<div class="ok amber">'+(x.pending?'<span class="pend">menyimpan…</span>':'⏳')+' <div>Usulan: '+esc(kepTeks(x.kep))+
+      (akhirDari(x,x.kep)?'<small>s/d '+esc(akhirDari(x,x.kep))+'</small>':'')+(x.kep==='Tidak diperpanjang'&&x.alasan?'<small>Alasan: '+esc(x.alasan)+'</small>':'')+
+      '<small>Menunggu persetujuan AM'+(x.am?' ('+esc(x.am)+')':'')+'</small></div><button class="chg" onclick="ubah(\''+id+'\')">Ubah</button></div>';
+  } else if(sm){             // sudah diproses AM — final
+    var diubah=x.persetujuan&&x.persetujuan!=='Disetujui'&&x.final!==x.kep;
+    h+='<div class="ok">'+(x.final==='Tidak diperpanjang'?'✕':'✓')+' <div>'+(diubah?'AM mengubah jadi: ':'Disetujui AM: ')+esc(kepTeks(x.final))+
+      (akhirDari(x,x.final)?'<small>berlaku s/d '+esc(akhirDari(x,x.final))+'</small>':'')+
+      (diubah?'<small>Usulan Bapak/Ibu: '+esc(kepTeks(x.kep))+'</small>'+(x.alasanFinal?'<small>Alasan AM: '+esc(x.alasanFinal)+'</small>':''):(x.final==='Tidak diperpanjang'&&x.alasanFinal?'<small>Alasan: '+esc(x.alasanFinal)+'</small>':''))+'</div></div>';
   } else {
     h+='<div class="ok">'+(x.pending?'<span class="pend">menyimpan…</span>':(x.kep==='Tidak diperpanjang'?'✕':'✓'))+' <div>'+esc(x.kep==='Tidak diperpanjang'?'Tidak diperpanjang':'Diperpanjang '+x.kep)+
       (akhirDari(x,x.kep)?'<small>berlaku s/d '+esc(akhirDari(x,x.kep))+'</small>':'')+
@@ -171,58 +237,154 @@ function kartu(x){
   }
   return h+'</div>';
 }
+/* ---------- halaman AM ---------- */
+function halamanAM(){
+  var T=urut(D.tinjau,URUT_T), I=urut(D.items,URUT);
+  var perlu=T.filter(function(x){return x.usulan&&!x.kep;}), menunggu=T.filter(function(x){return !x.usulan&&!x.kep;}), beres=T.filter(function(x){return x.kep;});
+  var sendiriBelum=I.filter(function(x){return !x.kep;}).length;
+  var h='<div class="sum"><div class="n">Halo <b>'+esc(D.nama||'')+'</b>,</div>'+
+    '<div class="n" style="margin-top:6px">'+(perlu.length?'<b>'+perlu.length+'</b> usulan SM menunggu persetujuan Bapak/Ibu.':(menunggu.length?'Belum ada usulan baru dari SM.':'Semua usulan SM sudah diproses. ✓'))+'</div>'+
+    (T.length?'<div class="bar"><i style="width:'+Math.round(beres.length/T.length*100)+'%"></i></div>':'')+
+    '<div class="info">'+(menunggu.length?'<b>'+menunggu.length+'</b> karyawan belum diusulkan SM. ':'')+
+    'Langkahnya: (1) teruskan link ke tiap SM lewat tombol WhatsApp di bawah, (2) SM mengusulkan perpanjangan, (3) Bapak/Ibu setujui atau ubah di halaman ini. Mengubah usulan SM wajib disertai alasan.'+
+    (sendiriBelum?' Ada <b>'+sendiriBelum+'</b> kontrak yang Bapak/Ibu putuskan sendiri di bagian paling bawah.':'')+'</div></div>';
+  if(D.sm.length){
+    h+='<h2>1 · Teruskan link ke SM</h2><div class="card">'+D.sm.map(function(g){
+      var msg=g.nama+', mohon isi usulan perpanjangan kontrak '+g.n+' karyawan '+g.unit+' lewat link berikut (buka di HP, tanpa login):\n'+g.url+
+        '\n\nPilih perpanjang berapa bulan (1–6 bulan, part time 1–3 bulan) atau Tidak diperpanjang (alasan wajib). Usulan akan saya setujui di sistem. Mohon diisi maksimal 3 hari.\n\nTerima kasih.\n'+(D.nama||'');
+      var b=g.wa?'<a class="btn wa kecil" href="https://wa.me/'+esc(g.wa)+'?text='+encodeURIComponent(msg)+'" target="_blank" rel="noopener">Kirim WA</a>'
+        :'<button class="btn light kecil" onclick="salin(\''+esc(g.url)+'\')">Salin link</button>';
+      return '<div class="smrow"><div><div class="nm2">'+esc(g.nama)+'</div><div class="mt">'+esc(g.unit)+' · '+g.n+' karyawan'+(g.belum?' · <b style="color:var(--amber)">'+g.belum+' belum diusulkan</b>':' · semua sudah diusulkan ✓')+'</div></div><div class="sp"></div>'+b+'</div>';
+    }).join('')+'</div>';
+  }
+  if(perlu.length){
+    var perp=perlu.filter(function(x){return x.usulan!=='Tidak diperpanjang';});   // "Tidak diperpanjang" wajib ditinjau satu per satu
+    h+='<h2>2 · Perlu persetujuan ('+perlu.length+')</h2>'+(perp.length>1?'<button class="btn ok2 semua" onclick="setujuiSemua()">✓ Setujui semua usulan perpanjangan ('+perp.length+')</button>':'')+perlu.map(kartuT).join('');
+  }
+  if(menunggu.length) h+='<h2>Menunggu usulan SM ('+menunggu.length+')</h2>'+menunggu.map(kartuT).join('');
+  if(beres.length) h+='<h2>Sudah diproses ('+beres.length+')</h2>'+beres.map(kartuT).join('');
+  if(I.length) h+='<h2>Keputusan Bapak/Ibu sendiri</h2>'+I.map(kartu).join('');
+  return h+'<footer>Link ini khusus untuk Bapak/Ibu. Link SM ada di tombol WhatsApp di atas.<br>Ada pertanyaan? Hubungi HRD Jus Antara.</footer>';
+}
+function kartuT(x){
+  var id=esc(x.id), o=OPEN[x.id], edit=!!o||!!x.pilihan;
+  var tolak=x.kep==='Tidak diperpanjang';
+  var h='<div class="card'+(edit?'':(x.kep?' done':(x.usulan?' usulan':'')))+(!edit&&x.kep&&tolak?' tolak':'')+(x.baru&&!edit?' baru':'')+'" id="c-'+id+'">'+info(x);
+  if(edit){
+    var sel=x.pilihan||o&&o.pilih||'', pil=!!x.pilihan, butuh=!!sel&&sel!==x.usulan;
+    h+=(x.usulan?'<div class="usul">Usulan '+esc(x.sm)+': <b>'+esc(kepTeks(x.usulan))+'</b>'+(x.alasanSM?'<small>Alasan SM: '+esc(x.alasanSM)+'</small>':'')+'</div>':'<div class="usul">'+esc(x.sm)+' belum mengusulkan. Keputusan langsung dari Bapak/Ibu wajib disertai alasan.</div>')+
+      grid(x,sel,pil,true)+kotakAlasan(x,butuh&&!pil,x.usulan?'Alasan mengubah usulan SM (wajib)':'Alasan memutuskan langsung (wajib)',true)+
+      (!sel||!butuh?'<div class="row" style="margin-top:8px"><button class="btn light" onclick="batal(\''+id+'\')">Batal</button></div>':'');
+  } else if(x.kep){
+    var st=x.persetujuan==='Disetujui'?'Disetujui':x.persetujuan==='Diubah AM'?'Diubah':'Diputuskan langsung';
+    h+='<div class="ok">'+(x.pending?'<span class="pend">menyimpan…</span>':(tolak?'✕':'✓'))+' <div>'+esc(st)+': '+esc(kepTeks(x.kep))+
+      (akhirDari(x,x.kep)?'<small>berlaku s/d '+esc(akhirDari(x,x.kep))+'</small>':'')+
+      (x.usulan&&x.kep!==x.usulan?'<small>Usulan SM: '+esc(kepTeks(x.usulan))+'</small>':'')+(x.alasan&&(tolak||x.kep!==x.usulan)?'<small>Alasan: '+esc(x.alasan)+'</small>':'')+'</div>'+
+      '<button class="chg" onclick="ubah(\''+id+'\')">Ubah</button></div>';
+  } else if(x.usulan){
+    h+='<div class="usul">Usulan '+esc(x.sm)+(x.tglUsulan?' ('+esc(x.tglUsulan)+')':'')+':<br><b>'+esc(kepTeks(x.usulan))+'</b>'+(akhirDari(x,x.usulan)?'<small>s/d '+esc(akhirDari(x,x.usulan))+'</small>':'')+
+      (x.alasanSM?'<small>Alasan SM: '+esc(x.alasanSM)+'</small>':'')+'</div>'+
+      '<div class="aksi"><button class="btn ok2" onclick="setujui(\''+id+'\')">✓ Setujui</button><button class="btn light" onclick="ubah(\''+id+'\')">Ubah</button></div>';
+  } else {
+    h+='<div class="tunggu">⏳ Menunggu usulan '+esc(x.sm)+'<button class="chg btn light kecil" onclick="ubah(\''+id+'\')">Putuskan langsung</button></div>';
+  }
+  return h+'</div>';
+}
+function salin(u){try{navigator.clipboard.writeText(u).then(function(){toast('Link tersalin. Tempel di chat ke SM.');},function(){prompt('Salin link ini:',u);});}catch(e){prompt('Salin link ini:',u);}}
+/* ---------- umum ---------- */
 function akhirDari(x,v){var o=(x.opsi||[]).filter(function(a){return a.v===v;})[0];return o?o.akhir:'';}
 function peringatan(x){
-  var op=x.opsi||[], ok=op.filter(function(o){return o.boleh;});
-  if(op.length&&!ok.length) return '<div class="warn">Masa kontrak karyawan ini sudah mencapai batas 5 tahun, jadi tidak bisa diperpanjang dengan kontrak lagi. Kalau ingin dipertahankan, hubungi HRD.</div>';
-  if(ok.length<op.length) return '<div class="warn">Mendekati batas 5 tahun kontrak: maksimal perpanjangan '+parseInt(ok[ok.length-1].v,10)+' bulan.</div>';
-  return '';
+  var op=x.opsi||[], lima=op.filter(function(o){return o.lima;});
+  if(!lima.length) return '';
+  return '<div class="warn merah"><b>Masa kontrak karyawan ini '+(lima.length===op.length?'akan lewat 5 tahun':'mendekati 5 tahun')+'.</b> '+
+    (lima.length===op.length?'Perpanjangan berapa pun membuat total kontraknya lewat 5 tahun.':'Pilihan bertanda "lewat 5 th" membuat total kontraknya lewat 5 tahun.')+
+    ' Tetap bisa dipilih, tapi HRD akan konfirmasi dulu sebelum kontrak dibuat.</div>';
 }
 function masa(s){return String(s).replace(/(\d+)\s*Year/i,'$1 th').replace(/(\d+)\s*Month/i,'$1 bln').replace(/(\d+)\s*Day/i,'').replace(/\s+/g,' ').trim();}
-function cari(id){for(var i=0;i<D.items.length;i++)if(String(D.items[i].id)===String(id))return D.items[i];return null;}
+function cariDi(arr,id){for(var i=0;i<arr.length;i++)if(String(arr[i].id)===String(id))return arr[i];return null;}
+function cari(id){return cariDi(D.items,id)||cariDi(D.tinjau,id);}
+function diTinjau(id){return !!cariDi(D.tinjau,id);}
 var KUNCI=0; // cegah tap ganda: kartu berikutnya naik ke posisi yang sama setelah keputusan
 function kunci(){return Date.now()<KUNCI;}
 function pilih(id,o){
   if(kunci()) return;
-  if(o==='Tidak diperpanjang'){OPEN[id]=OPEN[id]||{};OPEN[id].pilih=o;render();var t=document.getElementById('t-'+id);if(t)t.focus();return;}
+  var x=cari(id); if(!x) return;
+  if(diTinjau(id)){                         // AM: sama dengan usulan = setujui; beda = alasan wajib
+    if(x.usulan&&o===x.usulan&&!x.kep){setujui(id);return;}
+    if(x.usulan&&o===x.usulan&&x.kep){OPEN[id]={pilih:o};kirim(id,o,'');return;}
+    OPEN[id]=OPEN[id]||{};OPEN[id].pilih=o;render();var t=document.getElementById('t-'+id);if(t)t.focus();return;
+  }
+  if(o==='Tidak diperpanjang'){OPEN[id]=OPEN[id]||{};OPEN[id].pilih=o;render();var t2=document.getElementById('t-'+id);if(t2)t2.focus();return;}
   kirim(id,o,'');
 }
-function bersihErr(t){var k=t.id.slice(2);OPEN[k]=OPEN[k]||{};OPEN[k].alasan=t.value;t.classList.remove('err');var e=document.getElementById('e-'+t.id.slice(2));if(e)e.textContent='';}
-function simpanTidak(id){if(kunci())return;var t=document.getElementById('t-'+id),a=t?t.value.trim():'';if(a.length<5){var e=document.getElementById('e-'+id);if(e)e.textContent='Alasan wajib diisi (minimal 5 huruf).';if(t){t.classList.add('err');t.focus();}return;}
-  OPEN[id]=OPEN[id]||{};OPEN[id].alasan=a;kirim(id,'Tidak diperpanjang',a);}
+function bersihErr(t){var k=t.id.slice(2);OPEN[k]=OPEN[k]||{};OPEN[k].alasan=t.value;t.classList.remove('err');var e=document.getElementById('e-'+k);if(e)e.textContent='';}
+function simpanAlasan(id){
+  if(kunci())return;
+  var t=document.getElementById('t-'+id),a=t?t.value.trim():'',o=OPEN[id]||{};
+  if(!o.pilih){toast('Pilih dulu durasi atau Tidak diperpanjang.');return;}
+  if(a.length<5){var e=document.getElementById('e-'+id);if(e)e.textContent='Alasan wajib diisi (minimal 5 huruf).';if(t){t.classList.add('err');t.focus();}return;}
+  o.alasan=a;kirim(id,o.pilih,a);
+}
 function ubah(id){if(kunci())return;OPEN[id]={pilih:''};render();}
 function batal(id){delete OPEN[id];render();}
 // Langsung tampil tersimpan; penyimpanan ke server berjalan di belakang, berurutan. Gagal → dikembalikan + pesan.
 var ANTRI=[], SIBUK=false;
-function kirim(id,kep,alasan){
-  var x=cari(id); if(!x) return;
-  var lama={kep:x.kep,alasan:x.alasan,oleh:x.oleh};
-  x.kep=kep; x.alasan=kep==='Tidak diperpanjang'?alasan:''; x.oleh=D.nama; x.pending=true;
+function snap(x){return {kep:x.kep,alasan:x.alasan,oleh:x.oleh,persetujuan:x.persetujuan};}
+function pulih(x,l){x.kep=l.kep;x.alasan=l.alasan;x.oleh=l.oleh;x.persetujuan=l.persetujuan;}
+function tampilSimpan(x,kep,pesan){
   x.ver=(x.ver||0)+1; var v=x.ver;
-  // 1) tombol yang dipencet langsung tampak terpilih (✓), 2) ±0,55 dtk kemudian kartu berubah jadi ringkasan hijau di tempat yang sama
-  x.pilihan=kep; x.baru=false; delete OPEN[id]; KUNCI=Date.now()+750; render();
+  // 1) tombol yang dipencet langsung tampak terpilih (✓), 2) ±0,55 dtk kemudian kartu berubah jadi ringkasan di tempat yang sama
+  x.pilihan=kep; x.baru=false; delete OPEN[x.id]; KUNCI=Date.now()+750; render();
   try{ if(navigator.vibrate) navigator.vibrate(15); }catch(e){}
-  ANTRI.push({id:id,kep:kep,alasan:alasan,lama:lama}); jalan();
   setTimeout(function(){
     if(x.ver!==v) return;
-    x.pilihan=''; x.baru=true; render();
-    toast((kep==='Tidak diperpanjang'?'✕ ':'✓ ')+x.nama+': '+(kep==='Tidak diperpanjang'?'Tidak diperpanjang':'Perpanjang '+kep+(akhirDari(x,kep)?' (s/d '+akhirDari(x,kep)+')':'')));
+    x.pilihan=''; x.baru=true; render(); toast(pesan);
     setTimeout(function(){ if(x.ver===v){ x.baru=false; var c=document.getElementById('c-'+x.id); if(c) c.classList.remove('baru'); } },1500);
   },550);
+}
+function kirim(id,kep,alasan){
+  var x=cari(id); if(!x) return;
+  var lama=snap(x), t=diTinjau(id);
+  if(t){ x.persetujuan=kep===x.usulan?'Disetujui':(x.usulan?'Diubah AM':'Diputuskan AM'); x.alasan=kep===x.usulan?x.alasanSM:alasan; }
+  else x.alasan=kep==='Tidak diperpanjang'?alasan:'';
+  x.kep=kep; x.oleh=D.nama; x.pending=true;
+  var sm=x.peran==='sm';
+  tampilSimpan(x,kep,(kep==='Tidak diperpanjang'?'✕ ':'✓ ')+x.nama+': '+(sm?'usulan ':'')+kepTeks(kep)+(akhirDari(x,kep)?' (s/d '+akhirDari(x,kep)+')':'')+(sm?' → dikirim ke AM':''));
+  ANTRI.push({id:id,f:'pkSimpan',a:[TOK,id,kep,alasan],lama:lama}); jalan();
+}
+function setujui(id){
+  if(kunci()) return;
+  var x=cari(id); if(!x||!x.usulan) return;
+  var lama=snap(x);
+  x.kep=x.usulan; x.alasan=x.alasanSM; x.persetujuan='Disetujui'; x.pending=true; delete OPEN[id];
+  tampilSimpan(x,x.usulan,'✓ Disetujui: '+x.nama+' — '+kepTeks(x.usulan));
+  ANTRI.push({id:id,f:'pkSetujui',a:[TOK,[id]],lama:lama}); jalan();
+}
+function setujuiSemua(){
+  var P=D.tinjau.filter(function(x){return x.usulan&&!x.kep&&x.usulan!=='Tidak diperpanjang';}); if(!P.length) return;
+  var ids=P.map(function(x){return String(x.id);}), lama={};
+  P.forEach(function(x){lama[x.id]=snap(x);x.kep=x.usulan;x.alasan=x.alasanSM;x.persetujuan='Disetujui';x.pending=true;x.baru=true;delete OPEN[x.id];});
+  render(); toast('✓ '+P.length+' usulan perpanjangan disetujui');
+  ANTRI.push({id:'*',ids:ids,f:'pkSetujui',a:[TOK,ids],lama:lama}); jalan();
 }
 function jalan(){
   if(SIBUK||!ANTRI.length){ status(); return; }
   var j=ANTRI.shift(); SIBUK=true; status();
-  R().withSuccessHandler(function(){
-    var x=cari(j.id); if(x) x.pending=ANTRI.some(function(a){return a.id===j.id;});
-    SIBUK=false; render(); jalan();
+  var ids=j.ids||[j.id];
+  R().withSuccessHandler(function(r){
+    var gagalIds=(r&&r.gagal||[]).map(function(g){return String(g.id);});
+    ids.forEach(function(id){var x=cari(id); if(!x) return;
+      if(gagalIds.indexOf(String(id))>-1){ pulih(x,j.ids?j.lama[id]:j.lama); x.ver=(x.ver||0)+1; x.pilihan=''; }
+      x.pending=ANTRI.some(function(a){return a.id===id||(a.ids&&a.ids.indexOf(id)>-1);}); });
+    SIBUK=false; render(); if(gagalIds.length) toast(gagalIds.length+' usulan tidak bisa disetujui. Muat ulang halaman.'); jalan();
   }).withFailureHandler(function(e){
-    var x=cari(j.id), lanjut=ANTRI.some(function(a){return a.id===j.id;});
-    if(x&&!lanjut){x.ver=(x.ver||0)+1;x.pilihan='';x.baru=false;x.kep=j.lama.kep;x.alasan=j.lama.alasan;x.oleh=j.lama.oleh;x.pending=false;}
-    ANTRI.forEach(function(a){if(a.id===j.id)a.lama=j.lama;});
-    SIBUK=false; render(); toast('Gagal tersimpan untuk '+(x?x.nama:'karyawan')+': '+gagal(e));
+    ids.forEach(function(id){var x=cari(id), lanjut=ANTRI.some(function(a){return a.id===id;});
+      if(x&&!lanjut){x.ver=(x.ver||0)+1;x.pilihan='';x.baru=false;pulih(x,j.ids?j.lama[id]:j.lama);x.pending=false;}
+      ANTRI.forEach(function(a){if(a.id===id)a.lama=j.ids?j.lama[id]:j.lama;}); });
+    var x0=cari(ids[0]);
+    SIBUK=false; render(); toast('Gagal tersimpan'+(ids.length===1&&x0?' untuk '+x0.nama:'')+': '+gagal(e));
     if(/Muat ulang/.test(gagal(e))) setTimeout(muat,1500); else jalan();
-  }).pkSimpan(TOK,j.id,j.kep,j.alasan);
+  })[j.f].apply(null,j.a);
 }
 function status(){var n=ANTRI.length+(SIBUK?1:0),el=document.getElementById('sync');if(el)el.textContent=n?'Menyimpan '+n+' keputusan…':'';}
 window.addEventListener('beforeunload',function(e){if(ANTRI.length||SIBUK){e.preventDefault();e.returnValue='';}});
