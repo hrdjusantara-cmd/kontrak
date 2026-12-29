@@ -112,12 +112,12 @@
 /* Panggil server: fetch ke doPost (tidak bergantung akun Google — aman di browser yang login >1 akun).
    Kalau jalur fetch belum pernah berhasil dan gagal di jaringan (mis. deployment khusus pemilik), jatuh ke google.script.run.
    Bentuknya sama dengan google.script.run: R().withSuccessHandler(f).withFailureHandler(g).namaFungsi(arg...)
-   Tiap panggilan dibatasi 20 detik: lewat dari itu dicoba sekali lagi, lalu muncul pesan koneksi lambat (tidak muter terus). */
+   Tiap panggilan dibatasi 20 detik dan dicoba ulang otomatis kalau server ramai, lalu muncul pesan koneksi lambat (tidak muter terus). */
 var RPC_URL = 'https://script.google.com/macros/s/AKfycbxYmGjNnsRI2pPtD_qsBP9D0i-rETT4nIigXgEuU0mbcDcguw16VDN7jHrVeSDj5_DL/exec';
 var RPC_OK = false, BATAS_RPC = 20000;
 function R(){
   var s = null, f = null, o = { withSuccessHandler: function(x){ s = x; return o; }, withFailureHandler: function(x){ f = x; return o; } };
-  ['appLogin','appLogout','appData','appAksi','appUpdateKontrak','appKonfirmasi5','pkData','pkSimpan','pkSetujui'].forEach(function(n){
+  ['appLogin','appLogout','appData','appAksi','appUpdateKontrak','appKonfirmasi5','pkData','pkSimpan','pkSetujui','pkProses'].forEach(function(n){
     o[n] = function(){ rpc_(n, Array.prototype.slice.call(arguments), s, f); };
   });
   return o;
@@ -127,13 +127,18 @@ function rpc_(n, a, s, f){
     if (typeof google === 'undefined' || !google.script) { if (f) f(new Error('Tidak bisa terhubung ke server. Periksa internet lalu muat ulang halaman.')); return; }
     var g = google.script.run; if (s) g = g.withSuccessHandler(s); if (f) g = g.withFailureHandler(f); g[n].apply(g, a); }
   if (!RPC_URL || !window.fetch) { lama(); return; }
-  var coba = 0, batas = n === 'appAksi' ? 360000 : BATAS_RPC;
+  // Berapa kali dicoba: proses HR (appAksi) sekali saja (bisa jadi tetap jalan di server); lainnya sampai 5× dengan jeda acak yang makin panjang
+  var coba = 0, lambat = 0, batas = n === 'appAksi' ? 360000 : BATAS_RPC, maks = (n === 'appAksi' || n === 'pkProses') ? 1 : 5;   // lambat: server tidak menjawab 20 dtk, maks 3×
+  function jeda(){ return Math.round(900*Math.pow(1.9,coba-1)*(0.5+Math.random())); }
+  function ramai(e){ return /penguncian|lock timeout|terlalu banyak|too many|simultaneous|Service (error|invoked|unavailable)|Layanan.*(gagal|tidak tersedia)|server error|kesalahan server/i.test(String(e||'')); }
   (function kirim(){
     coba++;
     var j = null, selesai = false, habis = false, ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     function gagalCoba(){
-      if (coba < 2) { setTimeout(kirim, habis ? 0 : 1500); return; }      // gangguan sesaat / lambat → coba sekali lagi
+      if (habis) lambat++;
+      if (coba < maks && lambat < 3) { if (window.saatRamai) saatRamai(n,coba); setTimeout(kirim, jeda()); return; }   // gangguan sesaat / server ramai → coba lagi
       if (!RPC_OK && !habis) { lama(); return; }                           // jalur fetch belum pernah jalan → pakai jalur lama
+      if (n === 'appAksi') { if (f) f(new Error('Koneksi terputus sebelum ada jawaban. Prosesnya mungkin masih jalan di server: tunggu 3 menit, muat ulang, lalu cek hasilnya sebelum mengulang.')); return; }
       if (f) f(new Error(habis ? 'Koneksi lambat: server belum menjawab. Periksa sinyal lalu coba lagi.' : 'Koneksi terputus. Periksa internet lalu coba lagi.'));
     }
     var to = setTimeout(function(){ if (selesai) return; selesai = true; habis = true; if (ac) { try { ac.abort(); } catch (e) {} } gagalCoba(); }, batas);
@@ -143,7 +148,7 @@ function rpc_(n, a, s, f){
       .then(function(){
         if (selesai) return; selesai = true; clearTimeout(to);
         RPC_OK = true;
-        if (j.ok) { if (s) s(j.r); } else if (f) f(new Error(j.e));
+        if (j.ok) { if (s) s(j.r); } else if (coba < maks && ramai(j.e)) setTimeout(kirim, jeda()); else if (f) f(new Error(j.e));
       }, function(){
         if (selesai) return; selesai = true; clearTimeout(to);
         gagalCoba();
@@ -156,13 +161,22 @@ var URUT = [], URUT_T = [];   // urutan kartu dikunci sejak halaman dibuka: kart
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function toast(m){var t=document.getElementById('toast');t.textContent=m;t.className='toast on';clearTimeout(t._h);t._h=setTimeout(function(){t.className='toast';},2600);}
 function gagal(e){var m=(e&&e.message)||String(e);return m.replace(/^Error:\s*/,'').replace(/^Exception:\s*/,'');}
+function saatRamai(n){ if(n==='pkData'&&!D){ var a=document.getElementById('app'); if(a) a.innerHTML='<div class="spin"></div><div class="info" style="text-align:center">Sedang ramai yang membuka. Tunggu sebentar, halaman terbuka otomatis…</div>'; } }
+/* Kalau server menjawab "masuk antrean", cek diam-diam beberapa detik kemudian: pastikan sudah tertulis & tampilkan kalau ditolak. */
+var CEK_H=0;
+function cekNanti(){ clearTimeout(CEK_H); CEK_H=setTimeout(function(){
+  if(ANTRI.length||SIBUK||Object.keys(OPEN).length){ cekNanti(); return; }
+  R().withSuccessHandler(function(d){ if(ANTRI.length||SIBUK||Object.keys(OPEN).length) return; d.tinjau=d.tinjau||[]; d.sm=d.sm||[];
+    var ubah=0; [['items',D.items],['tinjau',D.tinjau]].forEach(function(p){ p[1].forEach(function(l){ var b=cariDi(d[p[0]],l.id); if(b&&b.kep!==l.kep&&!b.final) ubah++; }); });
+    D=d; render(); if(ubah) toast(ubah+' pilihan berubah karena sudah diproses pihak lain. Mohon dicek.');
+  }).withFailureHandler(function(){}).pkData(TOK); }, 8000+Math.random()*7000); }
 function muat(){
   if(!/^[a-f0-9]{40}$/.test(TOK)){document.getElementById('app').innerHTML='<div class="err"><b>Link tidak lengkap.</b><br>Buka ulang link dari WhatsApp HRD / AM, pastikan tersalin utuh.</div>';return;}
   document.getElementById('app').innerHTML='<div class="spin"></div>';
   R().withSuccessHandler(function(d){
     D=d; D.tinjau=D.tinjau||[]; D.sm=D.sm||[];
     URUT=d.items.map(function(x){return String(x.id);}); URUT_T=D.tinjau.map(function(x){return String(x.id);});
-    render();
+    render(); if(d.antre) prosesNanti();
   }).withFailureHandler(function(e){
     document.getElementById('app').innerHTML='<div class="err"><b>Halaman tidak bisa dibuka.</b><br>'+esc(gagal(e))+
       '<div class="reload"><button class="btn" onclick="muat()">Coba lagi</button></div></div>';}).pkData(TOK);
@@ -367,11 +381,15 @@ function setujuiSemua(){
   render(); toast('✓ '+P.length+' usulan perpanjangan disetujui');
   ANTRI.push({id:'*',ids:ids,f:'pkSetujui',a:[TOK,ids],lama:lama}); jalan();
 }
+/* Simpan = masuk antrean server (cepat & aman). Setelah semua pilihan terkirim, minta server menuliskannya ke data HR, lalu cek diam-diam. */
+var PROSES=false;
+function prosesNanti(){ setTimeout(function(){ if(ANTRI.length||SIBUK){ PROSES=true; return; } R().withSuccessHandler(function(){}).withFailureHandler(function(){}).pkProses(TOK); cekNanti(); }, 600+Math.random()*2400); }
 function jalan(){
-  if(SIBUK||!ANTRI.length){ status(); return; }
+  if(SIBUK||!ANTRI.length){ status(); if(!SIBUK&&PROSES){ PROSES=false; prosesNanti(); } return; }
   var j=ANTRI.shift(); SIBUK=true; status();
   var ids=j.ids||[j.id];
   R().withSuccessHandler(function(r){
+    if(r&&r.antre) PROSES=true;
     var gagalIds=(r&&r.gagal||[]).map(function(g){return String(g.id);});
     ids.forEach(function(id){var x=cari(id); if(!x) return;
       if(gagalIds.indexOf(String(id))>-1){ pulih(x,j.ids?j.lama[id]:j.lama); x.ver=(x.ver||0)+1; x.pilihan=''; }

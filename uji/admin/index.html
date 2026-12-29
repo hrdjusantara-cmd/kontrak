@@ -130,12 +130,12 @@
 /* Panggil server: fetch ke doPost (tidak bergantung akun Google — aman di browser yang login >1 akun).
    Kalau jalur fetch belum pernah berhasil dan gagal di jaringan (mis. deployment khusus pemilik), jatuh ke google.script.run.
    Bentuknya sama dengan google.script.run: R().withSuccessHandler(f).withFailureHandler(g).namaFungsi(arg...)
-   Tiap panggilan dibatasi 20 detik: lewat dari itu dicoba sekali lagi, lalu muncul pesan koneksi lambat (tidak muter terus). */
+   Tiap panggilan dibatasi 20 detik dan dicoba ulang otomatis kalau server ramai, lalu muncul pesan koneksi lambat (tidak muter terus). */
 var RPC_URL = 'https://script.google.com/macros/s/AKfycbxYmGjNnsRI2pPtD_qsBP9D0i-rETT4nIigXgEuU0mbcDcguw16VDN7jHrVeSDj5_DL/exec';
 var RPC_OK = false, BATAS_RPC = 20000;
 function R(){
   var s = null, f = null, o = { withSuccessHandler: function(x){ s = x; return o; }, withFailureHandler: function(x){ f = x; return o; } };
-  ['appLogin','appLogout','appData','appAksi','appUpdateKontrak','appKonfirmasi5','pkData','pkSimpan','pkSetujui'].forEach(function(n){
+  ['appLogin','appLogout','appData','appLanjut','appAksi','appUpdateKontrak','appKonfirmasi5','pkData','pkSimpan','pkSetujui'].forEach(function(n){
     o[n] = function(){ rpc_(n, Array.prototype.slice.call(arguments), s, f); };
   });
   return o;
@@ -145,13 +145,18 @@ function rpc_(n, a, s, f){
     if (typeof google === 'undefined' || !google.script) { if (f) f(new Error('Tidak bisa terhubung ke server. Periksa internet lalu muat ulang halaman.')); return; }
     var g = google.script.run; if (s) g = g.withSuccessHandler(s); if (f) g = g.withFailureHandler(f); g[n].apply(g, a); }
   if (!RPC_URL || !window.fetch) { lama(); return; }
-  var coba = 0, batas = n === 'appAksi' ? 360000 : BATAS_RPC;
+  // Berapa kali dicoba: proses HR (appAksi) sekali saja (bisa jadi tetap jalan di server); lainnya sampai 5× dengan jeda acak yang makin panjang
+  var coba = 0, lambat = 0, batas = n === 'appAksi' ? 360000 : (n === 'appData' || n === 'appLanjut') ? 90000 : BATAS_RPC, maks = n === 'appAksi' ? 1 : 5;   // lambat: server tidak menjawab 20 dtk, maks 3×
+  function jeda(){ return Math.round(900*Math.pow(1.9,coba-1)*(0.5+Math.random())); }
+  function ramai(e){ return /penguncian|lock timeout|terlalu banyak|too many|simultaneous|Service (error|invoked|unavailable)|Layanan.*(gagal|tidak tersedia)|server error|kesalahan server/i.test(String(e||'')); }
   (function kirim(){
     coba++;
     var j = null, selesai = false, habis = false, ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     function gagalCoba(){
-      if (coba < 2) { setTimeout(kirim, habis ? 0 : 1500); return; }      // gangguan sesaat / lambat → coba sekali lagi
+      if (habis) lambat++;
+      if (coba < maks && lambat < 3) { if (window.saatRamai) saatRamai(n,coba); setTimeout(kirim, jeda()); return; }   // gangguan sesaat / server ramai → coba lagi
       if (!RPC_OK && !habis) { lama(); return; }                           // jalur fetch belum pernah jalan → pakai jalur lama
+      if (n === 'appAksi') { if (f) f(new Error('Koneksi terputus sebelum ada jawaban. Prosesnya mungkin masih jalan di server: tunggu 3 menit, muat ulang, lalu cek hasilnya sebelum mengulang.')); return; }
       if (f) f(new Error(habis ? 'Koneksi lambat: server belum menjawab. Periksa sinyal lalu coba lagi.' : 'Koneksi terputus. Periksa internet lalu coba lagi.'));
     }
     var to = setTimeout(function(){ if (selesai) return; selesai = true; habis = true; if (ac) { try { ac.abort(); } catch (e) {} } gagalCoba(); }, batas);
@@ -161,7 +166,7 @@ function rpc_(n, a, s, f){
       .then(function(){
         if (selesai) return; selesai = true; clearTimeout(to);
         RPC_OK = true;
-        if (j.ok) { if (s) s(j.r); } else if (f) f(new Error(j.e));
+        if (j.ok) { if (s) s(j.r); } else if (coba < maks && ramai(j.e)) setTimeout(kirim, jeda()); else if (f) f(new Error(j.e));
       }, function(){
         if (selesai) return; selesai = true; clearTimeout(to);
         gagalCoba();
@@ -259,11 +264,17 @@ function load(){
   }
   if(!TOKEN){ tampilLogin(''); return; }
   overlay('<div class="spin"></div><div class="empty" style="padding:0">Memuat data…</div>');
-  R().withSuccessHandler(function(d){D=d;TODAY=pd(d.meta.today)||new Date();modeKirim();closeOv();render();})
+  R().withSuccessHandler(function(d){D=d;D.tracking=[];D.riwayat=[];D.lanjut=false;TODAY=pd(d.meta.today)||new Date();modeKirim();closeOv();render();lanjut(d);})
     .withFailureHandler(function(e){
       if(sesiHabis(e)) return;
       overlay('<h3>Gagal memuat data</h3><pre>'+esc(e.message||e)+'</pre><div class="act"><button class="btn pri" onclick="load()">Coba lagi</button></div>');})
     .appData(TOKEN);
+}
+/* Daftar semua karyawan + riwayat menyusul di belakang layar (berat), halaman utama sudah bisa dipakai. */
+function lanjut(d){
+  R().withSuccessHandler(function(x){ if(D!==d) return; D.tracking=x.tracking; D.riwayat=x.riwayat; D.lanjut=true;
+      var a=document.activeElement, ket=a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName); if(VIEW==='karyawan'){ if(document.getElementById('elist')){ drawList(); drawDet(); } } else if(!ket&&!document.getElementById('ov').classList.contains('on')) render(); })
+    .withFailureHandler(function(e){ if(sesiHabis(e)||D!==d) return; D.lanjut='gagal'; if(VIEW==='karyawan'&&document.getElementById('elist')) drawList(); }).appLanjut(TOKEN);
 }
 function sesiHabis(e){
   if(String(e&&e.message||e).indexOf('SESI_HABIS')<0) return false;
@@ -365,6 +376,7 @@ function vRingkasan(){
   if(!D.meta.letterNumber) warn.push('File Letter Number belum terhubung (menu Sistem Kontrak → Hubungkan file Letter Number).');
   var ent=count(D.entitas,function(e){return e.status!=='Lengkap';}), ot=outletTanpa().length;
   if(ent||ot) warn.push((ent?ent+' entitas belum lengkap':'')+(ent&&ot?' dan ':'')+(ot?ot+' outlet belum punya entitas':'')+' → kontraknya akan tertahan. <a href="#" onclick="tab(\'data\');return false">Lihat</a>');
+  if(D.meta.selPersen>=60) warn.push('File Google Sheet sudah terisi '+D.meta.selPersen+'% dari batas Google. Siapkan file baru sebelum penuh (hubungi pembuat sistem).');
   if(warn.length) h+='<div class="warn">⚠ '+warn.join('<br>⚠ ')+'</div>';
   var M=D.mutasi||[];
   if(M.length){
@@ -378,9 +390,9 @@ function vRingkasan(){
   }
 
   h+='<div class="kpis">'+
-    kpi(nHabis,'Kontrak sudah habis, karyawan masih aktif','red',"tab('karyawan',{cek:'habis'})")+
-    kpi(nTanpa,'Tidak ada kontrak tercatat','red',"tab('karyawan',{cek:'tanpa'})")+
-    kpi(n30,'Habis dalam 30 hari','amber',"tab('karyawan',{cek:'30'})")+
+    kpi(D.lanjut===true?nHabis:'…','Kontrak sudah habis, karyawan masih aktif','red',"tab('karyawan',{cek:'habis'})")+
+    kpi(D.lanjut===true?nTanpa:'…','Tidak ada kontrak tercatat','red',"tab('karyawan',{cek:'tanpa'})")+
+    kpi(D.lanjut===true?n30:'…','Habis dalam 30 hari','amber',"tab('karyawan',{cek:'30'})")+
     kpi(nAM+nKirim,'Menunggu keputusan SM / AM / Head','amber',"tab('perlu',{grp:'am'})")+
     kpi(nSiap,'Siap generate','blue',"tab('perlu',{grp:'siap'})")+
     kpi(nTTD+nTal,'Proses update Talenta & TTD','purple',"tab('perlu',{grp:'ttd'})")+
@@ -408,7 +420,7 @@ function vRingkasan(){
            count(r,function(x){return tahap(x['Tahap'],x).g==='siap';}),count(r,function(x){return tahap(x['Tahap'],x).g==='ttd';}),
            count(t,function(x){return has(x['Cek'],'SUDAH HABIS');}),count(t,function(x){return has(x['Cek'],'TIDAK ADA KONTRAK');})];
     rows+='<tr class="click" onclick="tab(\'perlu\',{area:\''+esc(a)+'\',grp:\'aktif\'})"><td><b>'+esc(a)+'</b></td><td>'+esc(D.am[a]||'')+'</td>'+
-      c.map(function(n,i){return '<td class="num">'+(n?(i>=4||i===1?'<b style="color:var(--red)">'+n+'</b>':n):'<span class="muted">0</span>')+'</td>';}).join('')+'</tr>';
+      c.map(function(n,i){return '<td class="num">'+(i>=4&&D.lanjut!==true?'<span class="muted">…</span>':n?(i>=4||i===1?'<b style="color:var(--red)">'+n+'</b>':n):'<span class="muted">0</span>')+'</td>';}).join('')+'</tr>';
   });
   h+='<div class="card"><h2>Per area <small>klik baris untuk lihat daftarnya</small></h2>'+(rows?
     '<table><tr><th>Area</th><th>AM</th><th class="num">Menunggu keputusan</th><th class="num">Data kurang</th><th class="num">Siap generate</th><th class="num">Proses TTD</th><th class="num">Kontrak sudah habis</th><th class="num">Tanpa kontrak</th></tr>'+rows+'</table>'
@@ -594,6 +606,7 @@ function cekMatch(t){
   return true;
 }
 function drawList(){
+  if(D.lanjut!==true){ document.getElementById('elist').innerHTML='<div class="empty">'+(D.lanjut==='gagal'?'Daftar karyawan gagal dimuat. <a href="#" onclick="D.lanjut=false;drawList();lanjut(D);return false">Coba lagi</a>':'Memuat daftar karyawan…')+'</div>'; return; }
   var q=FE.q.toLowerCase();
   var L=D.tracking.filter(function(t){return cekMatch(t)&&(!q||(t['Nama']+' '+t['Employee ID']+' '+t['Unit']).toLowerCase().indexOf(q)>-1);});
   document.getElementById('einfo').textContent=L.length+' karyawan';
